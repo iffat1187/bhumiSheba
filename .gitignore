@@ -1,0 +1,15 @@
+node_modules/
+.next/
+data/
+.data/
+.env*
+!.env.example
+*.sqlite*
+*.db*
+*.tsbuildinfo
+next-env.d.ts
+.taste-skill/
+__pycache__/
+.venv/
+.playwright/
+*.log
