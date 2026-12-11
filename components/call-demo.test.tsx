@@ -5,33 +5,47 @@ import { CallDemo } from "./call-demo";
 
 afterEach(cleanup);
 
-describe("the sample call", () => {
-  it("ignores replies made up of whitespace", () => {
-    render(<CallDemo />);
-    const input = screen.getByRole("textbox", { name: "Reply as the caller" });
-    const send = screen.getByRole("button", { name: "Send sample reply" });
+function openTypedDemo() {
+  const details = screen.getByText("লিখে নমুনা দেখুন").closest("details");
+  if (!details) throw new Error("The written sample must be inside its disclosure.");
+  details.open = true;
+  return screen.getByRole("textbox", { name: "আপনার জমির কাজটি লিখুন" });
+}
 
-    expect(send).toBeDisabled();
-    fireEvent.change(input, { target: { value: "   " } });
-    expect(send).toBeDisabled();
-    const form = input.closest("form");
-    if (!form) throw new Error("The reply must be inside its form.");
-    fireEvent.submit(form);
-    expect(screen.queryByRole("list", { name: "Latest reply" })).not.toBeInTheDocument();
+describe("the sample call", () => {
+  it("shows the fictional inheritance conversation and three outcomes", () => {
+    render(<CallDemo />);
+    expect(screen.getByText("নমুনা কল")).toBeVisible();
+    expect(screen.getByText("মায়ের জমিতে আমাদের সবার নাম তুলতে চাই।")).toBeVisible();
+    expect(screen.getByText(/ওয়ারিশ সনদ আছে\? যৌথ খতিয়ান চান/)).toBeVisible();
+    for (const label of ["প্রযোজ্য কাগজ", "পরের করণীয়", "সরকারি সেবার পথ"]) {
+      expect(screen.getByText(label, { exact: true })).toBeVisible();
+    }
+    expect(screen.getByRole("link", { name: "সরকারি ই-নামজারি নির্দেশিকা" })).toHaveAttribute("href", "https://mutation.land.gov.bd/nirdeshika");
   });
 
-  it("shows the reply and next step, then resets and restores focus", () => {
+  it("prompts for text when the reply is only whitespace", () => {
     render(<CallDemo />);
-    const input = screen.getByRole("textbox", { name: "Reply as the caller" });
+    const input = openTypedDemo();
+    fireEvent.change(input, { target: { value: "   " } });
+    fireEvent.click(screen.getByRole("button", { name: "নমুনা প্রশ্ন পাঠান" }));
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveFocus();
+    expect(screen.getByRole("alert")).toHaveTextContent("জমির কাজটি লিখে শুরু করুন।");
+  });
 
-    fireEvent.change(input, { target: { value: "  Thursday afternoon  " } });
-    fireEvent.click(screen.getByRole("button", { name: "Send sample reply" }));
-    expect(screen.getByText("Thursday afternoon", { exact: true })).toBeInTheDocument();
-    expect(screen.getByText(/team can follow up to confirm/)).toBeInTheDocument();
+  it("shows a clarifying question, then resets the input and restores focus", () => {
+    render(<CallDemo />);
+    const input = openTypedDemo();
+    fireEvent.change(input, { target: { value: "  জমির বিষয়ে সাহায্য চাই  " } });
+    fireEvent.click(screen.getByRole("button", { name: "নমুনা প্রশ্ন পাঠান" }));
+    expect(screen.getByText("জমির বিষয়ে সাহায্য চাই", { exact: true })).toBeVisible();
+    expect(screen.getByText(/জমি কোন এলাকায়\?/)).toBeVisible();
     expect(input).toHaveValue("");
 
-    fireEvent.click(screen.getByRole("button", { name: "Reset sample call" }));
-    expect(screen.queryByRole("list", { name: "Latest reply" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "নমুনা কল আবার দেখুন" }));
+    expect(screen.queryByText("জমির বিষয়ে সাহায্য চাই", { exact: true })).not.toBeInTheDocument();
     expect(input).toHaveFocus();
+    expect(screen.getByText("মায়ের জমিতে আমাদের সবার নাম তুলতে চাই।")).toBeVisible();
   });
 });
