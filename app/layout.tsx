@@ -2,23 +2,14 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL || "http://localhost:3000"),
-  title: {
-    default: "VumiSheba | Land guidance for Bangladesh",
-    template: "%s | VumiSheba",
-  },
+  title: "Calling Agent | Interactive AI call demo",
   description:
-    "Explore Bangladesh land guides in Bangla and English and ask FERBEX’s browser-based citizen assistant.",
-  icons: { icon: "/vumisheba.svg" },
-  applicationName: "VumiSheba",
-  other: { "page-type": "software", "site-kind": "software" },
+    "Explore a sample calling-agent conversation and see how a caller can move from the first question to a clear next step.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-type="software">
+    <html lang="en">
       <body>{children}</body>
     </html>
   );
