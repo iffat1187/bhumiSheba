@@ -15,6 +15,7 @@ const waveform = [7, 12, 8, 17, 11, 20, 13, 8, 14, 9, 6];
 const stageDelays = [520, 600, 720];
 const resultStage = stageDelays.length;
 const examples = { bn: getJourneyExamples("bn"), en: getJourneyExamples("en") };
+const welcomeSource = "/audio/bhumi-seba-welcome-8khz.wav";
 
 export type CallDemoHandle = { openExample: (slug: JourneySlug) => void };
 
@@ -33,6 +34,7 @@ export function CallDemo({ locale = "bn", ref }: { locale?: Locale; ref?: Ref<Ca
   const section = useRef<HTMLElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const focusResult = useRef(false);
+  const welcomeAudio = useRef<HTMLAudioElement>(null);
 
   const { choice, stage, run, animate } = session;
   const { slug, title, question, followUp, demo } = journeyExamples[choice];
@@ -46,6 +48,31 @@ export function CallDemo({ locale = "bn", ref }: { locale?: Locale; ref?: Ref<Ca
   const showResult = stage === resultStage;
   const searching = stage === resultStage - 1;
   const phase = showResult ? 2 : stage > 0 ? 1 : 0;
+
+  useEffect(() => {
+    if (locale !== "bn") return;
+
+    function playWelcome(event: MouseEvent) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      const isWelcomeLink = event.composedPath().some((node) =>
+        node instanceof HTMLAnchorElement && node.hasAttribute("data-demo-welcome"),
+      );
+      if (!isWelcomeLink) return;
+
+      const player = welcomeAudio.current ?? new Audio(welcomeSource);
+      welcomeAudio.current = player;
+      if (player.error) player.load();
+      player.currentTime = 0;
+      // Keep the existing demo link usable when playback is blocked or fails.
+      void player.play().catch(() => undefined);
+    }
+
+    document.addEventListener("click", playWelcome, true);
+    return () => {
+      document.removeEventListener("click", playWelcome, true);
+      welcomeAudio.current?.pause();
+    };
+  }, [locale]);
 
   useEffect(() => {
     if (showResult) {
@@ -64,6 +91,7 @@ export function CallDemo({ locale = "bn", ref }: { locale?: Locale; ref?: Ref<Ca
   }, [run, showResult, stage]);
 
   function startDemo(chosen: number) {
+    welcomeAudio.current?.pause();
     focusResult.current = false;
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     setSession((current) => ({
