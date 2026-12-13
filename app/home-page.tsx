@@ -184,46 +184,52 @@ function ProductFeatures({ number, locale }: { number?: string; locale: Locale }
         </div>
       </div>
       <div className="feature-grid">
-        <Card className="product-card">
-          <CardHeader>
-            <span className="feature-icon"><FileCheck2 aria-hidden="true" /></span>
-            <CardTitle><h3>{t("সেবার তথ্য ও পর্যালোচিত উৎস", "Service information and reviewed sources")}</h3></CardTitle>
-            <CardDescription>{t("কাজ ধরে সেবা খুঁজুন। নির্দেশনার পাশে উৎস, প্রযোজ্য এলাকা ও পর্যালোচনার তারিখ থাকলে বুঝতে পারবেন তথ্যটি আপনার জন্য খাটে কি না।", "Find a service by task. Source links, applicable areas, and review dates help you decide whether the guidance fits your situation.")}</CardDescription>
-          </CardHeader>
-          <CardContent className="feature-sample">
-            <Badge variant="outline">{t("পর্যালোচিত উৎসের উদাহরণ", "Sample reviewed source")}</Badge>
-            <dl className="sample-rows">
-              <div><dt>{t("উৎস", "Source")}</dt><dd><a href="https://mutation.land.gov.bd/nirdeshika">{t("সরকারি ই-নামজারি নির্দেশিকা", "Official e-mutation guide")} <ExternalLink aria-hidden="true" /></a></dd></div>
-              <div><dt>{t("প্রযোজ্য এলাকা", "Applicable area")}</dt><dd>{t("বাংলাদেশ", "Bangladesh")}</dd></div>
-              <div><dt>{t("লিংক পর্যালোচনা", "Link reviewed")}</dt><dd><time dateTime="2026-12-11">{t("১১ ডিসেম্বর ২০২৬", "11 December 2026")}</time></dd></div>
-            </dl>
-          </CardContent>
-        </Card>
-        <Card className="product-card">
-          <CardHeader>
-            <span className="feature-icon"><Bookmark aria-hidden="true" /></span>
-            <CardTitle><h3>{t("আমার কাজ", "My Work")}</h3></CardTitle>
-            <CardDescription>{t("আমার কাজ চালু হলে পরিস্থিতি অনুযায়ী চেকলিস্ট পাবেন। জমির কাগজ যোগ করে ছবি থেকে পাওয়া প্রস্তাবিত তথ্য নিজে যাচাই করুন এবং নোট ও রিমাইন্ডার রেখে পরে কাজ চালিয়ে যান।", "When My Work launches, you will be able to use checklists for your situation, check suggested information from document photos, and keep notes and reminders to pick up later.")}</CardDescription>
-          </CardHeader>
-          <CardContent className="feature-sample">
-            <Badge variant="outline">{t("নমুনা", "Sample")}</Badge>
-            <dl className="sample-rows">
-              <div><dt>{t("প্রস্তুতির চেকলিস্ট", "Preparation checklist")}</dt><dd>{t("বর্তমান খতিয়ান মিলিয়ে দেখুন", "Check the current khatian")}</dd></div>
-              <div><dt>{t("নথিতে দাগ নম্বর", "Plot number in the document")}</dt><dd>{t("প্রস্তাবিত তথ্য", "Suggested value")} <strong>· {t("১২৩", "123")}</strong></dd></div>
-              <div><dt>{t("যোগ করা রেফারেন্স", "Added reference")}</dt><dd><Badge variant="secondary">{t("যাচাই হয়নি", "Unverified")}</Badge></dd></div>
-            </dl>
-          </CardContent>
-        </Card>
-        <Card className="product-card">
-          <CardHeader>
-            <span className="feature-icon"><LockKeyhole aria-hidden="true" /></span>
-            <CardTitle><h3>{t("গোপনীয়তা ও সহায়তা", "Privacy and help")}</h3></CardTitle>
-            <CardDescription>{t("প্রশ্ন শুরু করতে পরিচয়পত্র বা নথি দেওয়ার দরকার নেই। ব্রাউজার ভয়েস চালু হলে মাইক্রোফোন আপনার অনুমতিতে চালু হবে এবং আপনি বন্ধ করতে পারবেন।", "You can start a question without sharing ID or documents. If browser voice launches, it will use the microphone only with your permission and you will be able to turn it off.")}</CardDescription>
-          </CardHeader>
-          <CardContent className="feature-sample" id="support" tabIndex={-1}>
-            <p>{t("FERBEX সহায়তা চালু হলে অস্পষ্ট তথ্য বা নথি প্রস্তুতিতে মানুষের সাহায্য চাইতে পারবেন। আপাতত", "When FERBEX support launches, you will be able to ask someone for help with unclear information or preparing documents. For now, see")} <Link href={localizedPath(locale, "/services/general-guidance")} prefetch={false}>{t("সাধারণ ভূমি সহায়তার পথ", "general land guidance")}</Link>{t(" দেখুন।", ".")}</p>
-          </CardContent>
-        </Card>
+        <div className="product-card-item">
+          <Card className="product-card">
+            <CardHeader>
+              <span className="feature-icon"><FileCheck2 aria-hidden="true" /></span>
+              <CardTitle><h3>{t("সেবার তথ্য ও পর্যালোচিত উৎস", "Service information and reviewed sources")}</h3></CardTitle>
+              <CardDescription>{t("কাজ ধরে সেবা খুঁজুন। নির্দেশনার পাশে উৎস, প্রযোজ্য এলাকা ও পর্যালোচনার তারিখ থাকলে বুঝতে পারবেন তথ্যটি আপনার জন্য খাটে কি না।", "Find a service by task. Source links, applicable areas, and review dates help you decide whether the guidance fits your situation.")}</CardDescription>
+            </CardHeader>
+            <CardContent className="feature-sample">
+              <Badge variant="outline">{t("পর্যালোচিত উৎসের উদাহরণ", "Sample reviewed source")}</Badge>
+              <dl className="sample-rows">
+                <div><dt>{t("উৎস", "Source")}</dt><dd><a href="https://mutation.land.gov.bd/nirdeshika">{t("সরকারি ই-নামজারি নির্দেশিকা", "Official e-mutation guide")} <ExternalLink aria-hidden="true" /></a></dd></div>
+                <div><dt>{t("প্রযোজ্য এলাকা", "Applicable area")}</dt><dd>{t("বাংলাদেশ", "Bangladesh")}</dd></div>
+                <div><dt>{t("লিংক পর্যালোচনা", "Link reviewed")}</dt><dd><time dateTime="2026-12-11">{t("১১ ডিসেম্বর ২০২৬", "11 December 2026")}</time></dd></div>
+              </dl>
+            </CardContent>
+          </Card>
+        </div>
+        <div className="product-card-item">
+          <Card className="product-card">
+            <CardHeader>
+              <span className="feature-icon"><Bookmark aria-hidden="true" /></span>
+              <CardTitle><h3>{t("আমার কাজ", "My Work")}</h3></CardTitle>
+              <CardDescription>{t("আমার কাজ চালু হলে পরিস্থিতি অনুযায়ী চেকলিস্ট পাবেন। জমির কাগজ যোগ করে ছবি থেকে পাওয়া প্রস্তাবিত তথ্য নিজে যাচাই করুন এবং নোট ও রিমাইন্ডার রেখে পরে কাজ চালিয়ে যান।", "When My Work launches, you will be able to use checklists for your situation, check suggested information from document photos, and keep notes and reminders to pick up later.")}</CardDescription>
+            </CardHeader>
+            <CardContent className="feature-sample">
+              <Badge variant="outline">{t("নমুনা", "Sample")}</Badge>
+              <dl className="sample-rows">
+                <div><dt>{t("প্রস্তুতির চেকলিস্ট", "Preparation checklist")}</dt><dd>{t("বর্তমান খতিয়ান মিলিয়ে দেখুন", "Check the current khatian")}</dd></div>
+                <div><dt>{t("নথিতে দাগ নম্বর", "Plot number in the document")}</dt><dd>{t("প্রস্তাবিত তথ্য", "Suggested value")} <strong>· {t("১২৩", "123")}</strong></dd></div>
+                <div><dt>{t("যোগ করা রেফারেন্স", "Added reference")}</dt><dd><Badge variant="secondary">{t("যাচাই হয়নি", "Unverified")}</Badge></dd></div>
+              </dl>
+            </CardContent>
+          </Card>
+        </div>
+        <div className="product-card-item">
+          <Card className="product-card">
+            <CardHeader>
+              <span className="feature-icon"><LockKeyhole aria-hidden="true" /></span>
+              <CardTitle><h3>{t("গোপনীয়তা ও সহায়তা", "Privacy and help")}</h3></CardTitle>
+              <CardDescription>{t("প্রশ্ন শুরু করতে পরিচয়পত্র বা নথি দেওয়ার দরকার নেই। ব্রাউজার ভয়েস চালু হলে মাইক্রোফোন আপনার অনুমতিতে চালু হবে এবং আপনি বন্ধ করতে পারবেন।", "You can start a question without sharing ID or documents. If browser voice launches, it will use the microphone only with your permission and you will be able to turn it off.")}</CardDescription>
+            </CardHeader>
+            <CardContent className="feature-sample" id="support" tabIndex={-1}>
+              <p>{t("FERBEX সহায়তা চালু হলে অস্পষ্ট তথ্য বা নথি প্রস্তুতিতে মানুষের সাহায্য চাইতে পারবেন। আপাতত", "When FERBEX support launches, you will be able to ask someone for help with unclear information or preparing documents. For now, see")} <Link href={localizedPath(locale, "/services/general-guidance")} prefetch={false}>{t("সাধারণ ভূমি সহায়তার পথ", "general land guidance")}</Link>{t(" দেখুন।", ".")}</p>
+            </CardContent>
+          </Card>
+        </div>
       </div>
       <div className="tax-feature">
         <div>
@@ -310,7 +316,7 @@ export default function Home({ locale = "bn" }: { locale?: Locale }) {
   return (
     <>
       <SiteHeader number={number} locale={locale} home />
-      <main id="main-content" tabIndex={-1}>
+      <main className="landing-page" id="main-content" tabIndex={-1}>
         <HeroJourney
           locale={locale}
           questions={getJourneyPreviews(locale)}
