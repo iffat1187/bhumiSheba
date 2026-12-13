@@ -61,7 +61,11 @@ function CitizenNeeds({ locale }: { locale: Locale }) {
                 </CardHeader>
                 <CardContent>
                   <p>{explanation}</p>
-                  <a className={buttonVariants({ variant: "link", size: "lg", className: "needs-action" })} href={href}>
+                  <a
+                    className={buttonVariants({ variant: "link", size: "lg", className: "needs-action" })}
+                    href={href}
+                    data-demo-welcome={locale === "bn" && href === "#demo" ? "" : undefined}
+                  >
                     {action} <ArrowRight data-icon="inline-end" aria-hidden="true" />
                   </a>
                 </CardContent>
@@ -250,7 +254,7 @@ function FrequentlyAsked({ number, locale }: { number?: string; locale: Locale }
       answer: number ? (
         <>{t("“", "Choose “")}<a href={"tel:" + number}>{t("ফোন করুন", "Call now")}</a>{t("” চাপুন অথবা পেজে দেখানো নম্বরে ফোন করুন। জমি নিয়ে কী জানতে চান, নিজের ভাষায় বলুন।", "” or dial the number shown on this page. Tell us in your own words what you want to know about your land.")}</>
       ) : (
-        <>{t("FERBEX-এর ফোনসেবা চালুর অপেক্ষায় আছে। আপাতত “", "The FERBEX phone service is awaiting launch. Choose “")}<a href="#demo">{t("কলের ডেমো দেখুন", "Watch the call demo")}</a>{t("” থেকে নমুনা কথোপকথন দেখতে বা লিখে অনুশীলন করতে পারবেন।", "” to watch a sample conversation or try the written demo.")}</>
+        <>{t("FERBEX-এর ফোনসেবা চালুর অপেক্ষায় আছে। আপাতত “", "The FERBEX phone service is awaiting launch. Choose “")}<a href="#demo" data-demo-welcome={locale === "bn" ? "" : undefined}>{t("কলের ডেমো দেখুন", "Watch the call demo")}</a>{t("” থেকে নমুনা কথোপকথন দেখতে বা লিখে অনুশীলন করতে পারবেন।", "” to watch a sample conversation or try the written demo.")}</>
       ),
     },
     {

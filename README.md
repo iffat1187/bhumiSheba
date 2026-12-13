@@ -25,6 +25,8 @@ Use **BN / EN** in the header or mobile menu to switch between Bangla and Englis
 - **Awaiting configuration.** Telephone routing, browser microphone, live typed guidance, My Work, and FERBEX support require confirmed product routes. The landing page presents these workflows as planned and shows product examples using fictional data.
 - **Official application.** The Bangla guide explains citizen review of documents, filing through the applicable government channel, and government responsibility for official decisions, copies, and payments. The SRS treats direct filing from FERBEX as a future authorized integration.
 
+On the Bangla homepage, **কলের ডেমো দেখুন** plays the 8 kHz welcome recording as it opens `#demo`. Selecting an existing sample question stops the recording.
+
 ### Enable the approved phone CTA
 
 After FERBEX approves the public number and confirms that calling it reaches the Bangla Calling Agent, add the following to the untracked `.env.local` or to the production build environment. Supply the approved E.164 number with its leading `+`, followed by digits only.

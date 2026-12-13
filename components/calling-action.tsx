@@ -16,7 +16,12 @@ export function CallingAction({ number, className, home = true, onClick, locale 
   const href = number ? "tel:" + number : home ? "#demo" : localizedPath(locale, "/#demo");
 
   return (
-    <ActionLink className={buttonVariants({ size: "lg", className })} href={href} onClick={onClick}>
+    <ActionLink
+      className={buttonVariants({ size: "lg", className })}
+      href={href}
+      data-demo-welcome={locale === "bn" && home && !number ? "" : undefined}
+      onClick={onClick}
+    >
       {number ? <Phone data-icon="inline-start" aria-hidden="true" /> : <Play data-icon="inline-start" aria-hidden="true" />}
       <span className="calling-action-label">{number ? t("ফোন করুন", "Call now") : t("কলের ডেমো দেখুন", "Watch the call demo")}</span>
     </ActionLink>
