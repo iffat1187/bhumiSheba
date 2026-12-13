@@ -1,6 +1,6 @@
 # FERBEX
 
-FERBEX Limited-এর বেসরকারি ভূমিসেবা সহায়তা প্ল্যাটফর্মের বাংলা ল্যান্ডিং পেজ। The homepage introduces the FERBEX Calling Agent, lists 18 land-service profiles, and directs citizens to the relevant government channel for official filings, decisions, certified copies, and payments.
+FERBEX Limited-এর বেসরকারি ভূমিসেবা সহায়তা প্ল্যাটফর্মের বাংলা ল্যান্ডিং পেজ। The homepage follows a citizen from a question for the Calling Agent to finding the right service, preparing documents, and applying from home when the official channel supports online filing. It covers all 18 SRS land-service profiles.
 
 ## Run locally on Windows
 
@@ -13,11 +13,17 @@ npm.cmd run dev
 
 Open [localhost:3000](http://localhost:3000). On macOS or Linux, use `npm` in place of `npm.cmd`. The default preview requires no environment variables.
 
+For the Section 01 preview, run `npm.cmd run dev -- --port 3300` and open [localhost:3300](http://localhost:3300). Choose **ডিভাইস অনুযায়ী**, **হালকা**, or **গাঢ়** in the header's **থিম** control. On phones, find it in the menu. The browser remembers the selection across pages and refreshes.
+
+Use **BN / EN** in the header or mobile menu to switch between Bangla and English on the current page. English pages use `/en` and `/en/services/…`. The original Bangla URLs stay available. English sample videos include captions and translated transcripts.
+
 ## Calling Agent and demo
 
-- **Available now.** The catalogue links to 18 prerendered Bangla service profiles with clearly labelled government destinations.
-- **Simulated.** **কলের ডেমো দেখুন** opens **নমুনা কল**, a fictional inheritance conversation with a sample checklist, next action, and official destination. The replay control resets the demo. **লিখে নমুনা দেখুন** uses the shadcn/ui Input Group to show a scripted follow-up. Drafts and replies stay in the current page and clear on reset or reload.
+- **Available now.** The searchable catalogue links to 18 prerendered Bangla service profiles. Choose **নামজারি**, **খতিয়ান**, or **কর** under the search box, or type a familiar term such as “পর্চা” or “খাজনা”. Choose **সব সেবা** to clear the filter. The search runs in the browser.
+- **Simulated.** **কলের ডেমো দেখুন** opens **নমুনা কল**. The hero preview offers inheritance, a khatian copy, and a dakhila. Swipe or use the arrow buttons to browse, then choose **এই প্রশ্নের নমুনা দেখুন** to start that conversation. The preview advances once while visible, pauses on interaction, and starts in manual mode with reduced motion. The demo reveals the question, follow-up, reply, and result in order. **ফল দেখুন** reveals the complete conversation and focuses the result heading. With reduced motion, selecting an example shows the transcript and result immediately. Each result has a checklist, next action, official destination, and a matching service profile. Checkmarks are kept separately for each example in the current page. **আবার দেখুন** clears the active example’s checkmarks. **লিখে নমুনা দেখুন** uses the shadcn/ui Input Group to show a scripted follow-up. Drafts and replies stay in the current page and clear on replay or reload.
+- **Animated examples.** Three cards show how fictional inheritance, certified-copy, and tax questions lead to different service pages. Each has a short, silent Bangla clip, a Bangla transcript, and a working service link. The Bangla play button starts the self-hosted MP4 and opens the browser’s playback controls. The sample data lives in `app/journey-examples.ts`.
 - **Awaiting configuration.** Telephone routing, browser microphone, live typed guidance, My Work, and FERBEX support require confirmed product routes. The landing page presents these workflows as planned and shows product examples using fictional data.
+- **Official application.** The Bangla guide explains citizen review of documents, filing through the applicable government channel, and government responsibility for official decisions, copies, and payments. The SRS treats direct filing from FERBEX as a future authorized integration.
 
 ### Enable the approved phone CTA
 
@@ -28,7 +34,9 @@ FERBEX_CALLING_NUMBER=
 FERBEX_CALLING_ENABLED=true
 ```
 
-Both the enable flag and a valid number are required for **ফোন করুন**. Otherwise the primary action is **কলের ডেমো দেখুন**. The phone link hands off to the visitor’s dialler and the hero displays a copyable number. Set the variables before the production build, then rebuild and redeploy for changes to appear. Verify the actual route from a phone before enabling it publicly.
+Both the enable flag and a valid number are required for **ফোন করুন**. Otherwise the primary action is **কলের ডেমো দেখুন**. The phone link opens the visitor’s dialler, and the hero and closing panel at `#final-call` display the same copyable number. Set the variables before the production build, then rebuild and redeploy for changes to appear. Verify the actual route from a phone before enabling it publicly.
+
+Set `FERBEX_CONTACT_EMAIL` to the approved public contact address in the same build environment. When a valid address is configured, the footer shows it under **FERBEX-এর সঙ্গে যোগাযোগ**. The footer links to services, the FAQ, the help section, and the official Land Information Portal in either contact state.
 
 ## Verify
 
@@ -42,4 +50,4 @@ git diff --cached --check
 git diff --check main...HEAD
 ```
 
-The production build prerenders the homepage and service profiles. Check the page at 360, 768, and 1440 pixels with keyboard and pointer input. Exercise the demo and mobile menu, follow the catalogue links, and verify both CTA states. See [AGENTS.md](AGENTS.md) for the branch workflow and the [FERBEX landing page plan](docs/FERBEX%20Landing%20Page%20Plan.md) for scope, SRS traceability, and launch details.
+The production build prerenders the homepage and service profiles. Check the page at 360, 768, and 1440 pixels with keyboard and pointer input. Exercise the demo and mobile menu, play the clips and open their transcripts, follow the catalogue links, and verify both CTA states. See [AGENTS.md](AGENTS.md) for the branch workflow and the [FERBEX landing page plan](docs/FERBEX%20Landing%20Page%20Plan.md) for scope, SRS traceability, and launch details.
