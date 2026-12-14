@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useRef, useState, type FormEvent, type Ref } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type FormEvent, type Ref } from "react";
 import { Checkbox } from "@base-ui/react/checkbox";
 import Link from "next/link";
-import { ArrowRight, ArrowUp, AudioLines, Check, ChevronDown, ClipboardList, ExternalLink, RotateCcw, Route } from "lucide-react";
+import { ArrowRight, ArrowUp, AudioLines, Check, ChevronDown, ClipboardList, ExternalLink, Play, RotateCcw, Route, Square } from "lucide-react";
 import { getJourneyExamples, type JourneySlug } from "@/app/journey-examples";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -30,6 +30,7 @@ export function CallDemo({ locale = "bn", ref }: { locale?: Locale; ref?: Ref<Ca
   const [showError, setShowError] = useState(false);
   const [session, setSession] = useState({ choice: 0, stage: resultStage, run: 0, animate: false });
   const [checked, setChecked] = useState<Record<string, string[]>>({});
+  const [welcomePlaying, setWelcomePlaying] = useState(false);
   const replyInput = useRef<HTMLInputElement>(null);
   const section = useRef<HTMLElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
@@ -49,30 +50,44 @@ export function CallDemo({ locale = "bn", ref }: { locale?: Locale; ref?: Ref<Ca
   const searching = stage === resultStage - 1;
   const phase = showResult ? 2 : stage > 0 ? 1 : 0;
 
+  const playWelcome = useCallback(() => {
+    const player = welcomeAudio.current ?? new Audio(welcomeSource);
+    welcomeAudio.current = player;
+
+    function syncPlayback() {
+      if (welcomeAudio.current === player) {
+        setWelcomePlaying(!player.paused && !player.ended && !player.error);
+      }
+    }
+
+    player.onplay = syncPlayback;
+    player.onpause = syncPlayback;
+    player.onended = syncPlayback;
+    player.onerror = syncPlayback;
+    if (player.error) player.load();
+    player.currentTime = 0;
+    void player.play().catch(syncPlayback);
+  }, []);
+
   useEffect(() => {
     if (locale !== "bn") return;
 
-    function playWelcome(event: MouseEvent) {
+    function handleWelcomeLink(event: MouseEvent) {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       const isWelcomeLink = event.composedPath().some((node) =>
         node instanceof HTMLAnchorElement && node.hasAttribute("data-demo-welcome"),
       );
-      if (!isWelcomeLink) return;
-
-      const player = welcomeAudio.current ?? new Audio(welcomeSource);
-      welcomeAudio.current = player;
-      if (player.error) player.load();
-      player.currentTime = 0;
-      // Keep the existing demo link usable when playback is blocked or fails.
-      void player.play().catch(() => undefined);
+      if (isWelcomeLink) playWelcome();
     }
 
-    document.addEventListener("click", playWelcome, true);
+    document.addEventListener("click", handleWelcomeLink, true);
     return () => {
-      document.removeEventListener("click", playWelcome, true);
-      welcomeAudio.current?.pause();
+      document.removeEventListener("click", handleWelcomeLink, true);
+      const player = welcomeAudio.current;
+      welcomeAudio.current = null;
+      player?.pause();
     };
-  }, [locale]);
+  }, [locale, playWelcome]);
 
   useEffect(() => {
     if (showResult) {
@@ -89,6 +104,16 @@ export function CallDemo({ locale = "bn", ref }: { locale?: Locale; ref?: Ref<Ca
     }, stageDelays[stage]);
     return () => window.clearTimeout(timer);
   }, [run, showResult, stage]);
+
+  function toggleWelcome() {
+    const player = welcomeAudio.current;
+    if (player && !player.paused && !player.ended && !player.error) {
+      player.pause();
+      player.currentTime = 0;
+    } else {
+      playWelcome();
+    }
+  }
 
   function startDemo(chosen: number) {
     welcomeAudio.current?.pause();
@@ -160,6 +185,14 @@ export function CallDemo({ locale = "bn", ref }: { locale?: Locale; ref?: Ref<Ca
         </div>
         <Badge variant="secondary">{t("নমুনা কল", "Sample call")}</Badge>
       </header>
+      {locale === "bn" && (
+        <div className="demo-welcome">
+          <Button variant="outline" size="lg" type="button" className="min-h-11" onClick={toggleWelcome}>
+            {welcomePlaying ? <Square data-icon="inline-start" aria-hidden="true" /> : <Play data-icon="inline-start" aria-hidden="true" />}
+            {welcomePlaying ? "স্বাগতবার্তা বন্ধ করুন" : "স্বাগতবার্তা শুনুন"}
+          </Button>
+        </div>
+      )}
       <div className="demo-picker" role="group" aria-labelledby="demo-picker-label">
         <p id="demo-picker-label">{t("একটি প্রশ্ন বেছে নিন", "Choose a question")}</p>
         <div className="demo-options">

@@ -25,7 +25,7 @@ Use **BN / EN** in the header or mobile menu to switch between Bangla and Englis
 - **Awaiting configuration.** Telephone routing, browser microphone, live typed guidance, My Work, and FERBEX support require confirmed product routes. The landing page presents these workflows as planned and shows product examples using fictional data.
 - **Official application.** The Bangla guide explains citizen review of documents, filing through the applicable government channel, and government responsibility for official decisions, copies, and payments. The SRS treats direct filing from FERBEX as a future authorized integration.
 
-On the Bangla homepage, **কলের ডেমো দেখুন** plays the 8 kHz welcome recording as it opens `#demo`. Selecting an existing sample question stops the recording.
+On the Bangla homepage, **কলের ডেমো দেখুন** plays the 8 kHz welcome recording as it opens `#demo`. In the demo, press **স্বাগতবার্তা বন্ধ করুন** to stop it or **স্বাগতবার্তা শুনুন** to play from the beginning. Selecting a sample question also stops the recording.
 
 ### Enable the approved phone CTA
 
