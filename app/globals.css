@@ -452,7 +452,8 @@
 .demo-intro h2 { font-size: clamp(1.15rem, 2.5vw, 1.75rem); font-weight: 750; line-height: 1.35; }
 .demo-intro p { margin-top: 0.15rem; color: var(--muted-foreground); font-size: 0.88rem; }
 .demo-header [data-slot="badge"] { min-height: 1.65rem; padding-inline: 0.65rem; background: var(--accent); color: var(--accent-foreground); }
-.demo-picker, .demo-progress, .demo-body, .typed-demo { margin-inline: var(--demo-gutter); }
+.demo-welcome, .demo-picker, .demo-progress, .demo-body, .typed-demo { margin-inline: var(--demo-gutter); }
+.demo-welcome { padding-bottom: 0.75rem; }
 .demo-picker { border-top: 1px solid var(--border); padding-block: 0.8rem 0.65rem; }
 .demo-picker > p { margin-bottom: 0.45rem; font-size: 0.85rem; font-weight: 750; }
 .demo-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }

@@ -81,7 +81,47 @@ it("starts one welcome player on Bengali demo link clicks and stops it on questi
   }
 });
 
-it("keeps the demo usable if welcome playback fails and retries on the next regular click", async () => {
+it("uses one welcome button to stop and restart the audio started by the demo link", () => {
+  vi.stubEnv("FERBEX_CALLING_ENABLED", "false");
+  let paused = true;
+  let ended = false;
+  vi.spyOn(HTMLMediaElement.prototype, "paused", "get").mockImplementation(() => paused);
+  vi.spyOn(HTMLMediaElement.prototype, "ended", "get").mockImplementation(() => ended);
+  const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(function (this: HTMLMediaElement) {
+    paused = false;
+    ended = false;
+    fireEvent.play(this);
+    return Promise.resolve();
+  });
+  const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(function (this: HTMLMediaElement) {
+    paused = true;
+    fireEvent.pause(this);
+  });
+  render(<Home />);
+
+  const demo = within(screen.getByRole("region", { name: "FERBEX কলিং এজেন্ট" }));
+  const control = demo.getByRole("button", { name: "স্বাগতবার্তা শুনুন" });
+  fireEvent.click(screen.getAllByRole("link", { name: "কলের ডেমো দেখুন" })[0]);
+  const player = play.mock.contexts[0] as HTMLAudioElement;
+  expect(demo.getByRole("button", { name: "স্বাগতবার্তা বন্ধ করুন" })).toBe(control);
+
+  player.currentTime = 5;
+  control.focus();
+  fireEvent.click(control);
+  expect(pause.mock.contexts[0]).toBe(player);
+  expect(player.currentTime).toBe(0);
+  expect(demo.getByRole("button", { name: "স্বাগতবার্তা শুনুন" })).toHaveFocus();
+
+  fireEvent.click(control);
+  expect(play.mock.contexts[1]).toBe(player);
+  expect(demo.getByRole("button", { name: "স্বাগতবার্তা বন্ধ করুন" })).toBe(control);
+
+  ended = true;
+  fireEvent.ended(player);
+  expect(demo.getByRole("button", { name: "স্বাগতবার্তা শুনুন" })).toBe(control);
+});
+
+it("keeps the demo usable if welcome playback fails and retries from the welcome button", async () => {
   vi.stubEnv("FERBEX_CALLING_ENABLED", "false");
   const play = vi.spyOn(HTMLMediaElement.prototype, "play")
     .mockRejectedValueOnce(new Error("Playback unavailable"))
@@ -97,7 +137,7 @@ it("keeps the demo usable if welcome playback fails and retries on the next regu
 
   const options = screen.getByRole("group", { name: "একটি প্রশ্ন বেছে নিন" });
   expect(within(options).getAllByRole("button")).toHaveLength(3);
-  expect(fireEvent.click(link)).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "স্বাগতবার্তা শুনুন" }));
   expect(play).toHaveBeenCalledTimes(2);
   expect(play.mock.contexts[1]).toBe(play.mock.contexts[0]);
 });
