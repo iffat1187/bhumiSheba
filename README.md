@@ -27,6 +27,8 @@ Use **BN / EN** in the header or mobile menu to switch between Bangla and Englis
 
 On the Bangla homepage, **কলের ডেমো দেখুন** plays the 8 kHz welcome recording as it opens `#demo`. In the demo, press **স্বাগতবার্তা বন্ধ করুন** to stop it or **স্বাগতবার্তা শুনুন** to play from the beginning. Selecting a sample question also stops the recording.
 
+The regional voice section at `#regional-voices` follows the sample call. Its three cards play recorded examples in Standard Bangla and Chatgaiya on both language versions of the homepage. Press **অডিও শুনুন** to play, **বিরতি দিন** to pause, and **চালিয়ে যান** to resume. Starting a different recording pauses the previous one, including the sample call's welcome audio. The web MP3s are in `public/audio/regional`, mapped in card order from the reviewed video clips 03, 02, and 01. The recordings are available for playback. Synchronized transcripts await the approved scripts.
+
 ### Enable the approved phone CTA
 
 After FERBEX approves the public number and confirms that calling it reaches the Bangla Calling Agent, add the following to the untracked `.env.local` or to the production build environment. Supply the approved E.164 number with its leading `+`, followed by digits only.
