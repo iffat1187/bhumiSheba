@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { copyFor, languageTag, localizedPath, type Locale } from "@/lib/locale";
+import { playSampleAudio, releaseSampleAudio } from "@/lib/sample-audio";
 
 const waveform = [7, 12, 8, 17, 11, 20, 13, 8, 14, 9, 6];
 const stageDelays = [520, 600, 720];
@@ -66,7 +67,7 @@ export function CallDemo({ locale = "bn", ref }: { locale?: Locale; ref?: Ref<Ca
     player.onerror = syncPlayback;
     if (player.error) player.load();
     player.currentTime = 0;
-    void player.play().catch(syncPlayback);
+    void playSampleAudio(player).catch(syncPlayback);
   }, []);
 
   useEffect(() => {
@@ -85,7 +86,7 @@ export function CallDemo({ locale = "bn", ref }: { locale?: Locale; ref?: Ref<Ca
       document.removeEventListener("click", handleWelcomeLink, true);
       const player = welcomeAudio.current;
       welcomeAudio.current = null;
-      player?.pause();
+      if (player) releaseSampleAudio(player);
     };
   }, [locale, playWelcome]);
 

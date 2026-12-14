@@ -7,6 +7,7 @@ import { CallingAction } from "@/components/calling-action";
 import { HeroJourney } from "@/components/hero-journey";
 import { JourneyExamples } from "@/components/journey-examples";
 import { CopyNumber } from "@/components/landing-controls";
+import { RegionalVoiceDemos } from "@/components/regional-voice-demos";
 import { RevealGroup, RevealList } from "@/components/reveal-list";
 import { ServiceCatalogueSearch } from "@/components/service-catalogue-search";
 import { Brand, SiteHeader } from "@/components/site-header";
@@ -351,6 +352,7 @@ export default function Home({ locale = "bn" }: { locale?: Locale }) {
             </>
           )}
         />
+        <RegionalVoiceDemos locale={locale} />
         <CitizenNeeds locale={locale} />
         <JourneyExamples locale={locale} />
         <ApplyFromHome locale={locale} canCall={Boolean(number)} />

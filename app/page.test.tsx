@@ -142,6 +142,98 @@ it("keeps the demo usable if welcome playback fails and retries from the welcome
   expect(play.mock.contexts[1]).toBe(play.mock.contexts[0]);
 });
 
+it("places the three regional recordings on their matching cards after the sample call", () => {
+  render(<Home />);
+
+  const demo = screen.getByRole("region", { name: "FERBEX কলিং এজেন্ট" });
+  const regional = screen.getByRole("region", { name: "আপনার মাতৃভাষায় ভূমিসেবার সহায়তা নিন" });
+  const needs = screen.getByRole("region", { name: "জমির কাজে কোথায় আটকে আছেন?" });
+  expect(regional).toHaveAttribute("id", "regional-voices");
+  expect(demo.compareDocumentPosition(regional)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(regional.compareDocumentPosition(needs)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+  const cards = within(regional).getAllByRole("listitem");
+  const samples = [
+    ["সাধারণ বাংলায় প্রশ্ন ও উত্তর", "সাধারণ বাংলা", "সাধারণ বাংলা", "bangla-to-bangla"],
+    ["চাটগাঁইয়ায় উত্তর", "চাটগাঁইয়া", "চাটগাঁইয়া", "chatgaiya-to-chatgaiya"],
+    ["চাটগাঁইয়া প্রশ্ন, সহজ বাংলায় উত্তর", "চাটগাঁইয়া", "সাধারণ বাংলা", "chatgaiya-to-bangla"],
+  ];
+  expect(cards).toHaveLength(samples.length);
+  for (const [index, [title, citizenLanguage, agentLanguage, file]] of samples.entries()) {
+    const card = within(cards[index]);
+    expect(card.getByRole("heading", { name: title })).toBeVisible();
+    expect(card.getAllByRole("term").map((speaker) => speaker.textContent?.trim())).toEqual(["নাগরিক", "FERBEX কলিং এজেন্ট"]);
+    expect(card.getAllByRole("definition").map((language) => language.textContent)).toEqual([citizenLanguage, agentLanguage]);
+    expect(card.getByRole("button", { name: `অডিও শুনুন — ${title}` })).toBeVisible();
+    expect(cards[index].querySelector("audio")).toHaveAttribute("src", `/audio/regional/${file}.mp3`);
+    expect(cards[index].querySelector("audio")).toHaveAttribute("preload", "none");
+  }
+});
+
+it("pauses and resumes regional recordings and plays only one sample at a time", () => {
+  const playing = new Set<HTMLMediaElement>();
+  vi.spyOn(HTMLMediaElement.prototype, "paused", "get").mockImplementation(function (this: HTMLMediaElement) {
+    return !playing.has(this);
+  });
+  const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(function (this: HTMLMediaElement) {
+    playing.add(this);
+    fireEvent.play(this);
+    fireEvent.playing(this);
+    return Promise.resolve();
+  });
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(function (this: HTMLMediaElement) {
+    playing.delete(this);
+    fireEvent.pause(this);
+  });
+  render(<Home />);
+  expect(play).not.toHaveBeenCalled();
+
+  const regional = within(screen.getByRole("region", { name: "আপনার মাতৃভাষায় ভূমিসেবার সহায়তা নিন" }));
+  const [bangla, chatgaiya] = regional.getAllByRole("button", { name: /^অডিও শুনুন/ });
+  fireEvent.click(bangla);
+  const player = play.mock.contexts[0] as HTMLAudioElement;
+  player.currentTime = 6;
+  bangla.focus();
+  fireEvent.click(bangla);
+  expect(bangla).toHaveAccessibleName(/^চালিয়ে যান/);
+  expect(bangla).toHaveFocus();
+  fireEvent.click(bangla);
+  expect(play.mock.contexts[1]).toBe(player);
+  expect(player.currentTime).toBe(6);
+
+  fireEvent.click(chatgaiya);
+  expect(bangla).toHaveAccessibleName(/^চালিয়ে যান/);
+  expect(chatgaiya).toHaveAccessibleName(/^বিরতি দিন/);
+  expect(playing.size).toBe(1);
+
+  fireEvent.click(screen.getByRole("button", { name: "স্বাগতবার্তা শুনুন" }));
+  expect(chatgaiya).toHaveAccessibleName(/^চালিয়ে যান/);
+  expect(playing.size).toBe(1);
+  fireEvent.click(chatgaiya);
+  expect(screen.getByRole("button", { name: "স্বাগতবার্তা শুনুন" })).toBeVisible();
+  expect(playing.size).toBe(1);
+});
+
+it("offers a retry for regional audio errors and a replay after the recording ends", async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, "play")
+    .mockRejectedValueOnce(new Error("Playback unavailable"))
+    .mockResolvedValue(undefined);
+  render(<Home />);
+
+  const regional = within(screen.getByRole("region", { name: "আপনার মাতৃভাষায় ভূমিসেবার সহায়তা নিন" }));
+  const button = regional.getAllByRole("button", { name: /^অডিও শুনুন/ })[0];
+  fireEvent.click(button);
+  expect(await regional.findByRole("status")).toHaveTextContent("অডিওটি চালু করা যায়নি। আবার চেষ্টা করুন।");
+  expect(button).toHaveAccessibleName(/^আবার চেষ্টা করুন/);
+
+  fireEvent.click(button);
+  const player = play.mock.contexts[1] as HTMLAudioElement;
+  expect(player).toBe(play.mock.contexts[0]);
+  fireEvent.ended(player);
+  expect(button).toHaveAccessibleName(/^আবার শুনুন/);
+  expect(regional.queryByRole("status")).not.toBeInTheDocument();
+});
+
 it("places the mission and three actionable needs between the demo and videos", () => {
   const { container } = render(<Home />);
   const headingText = "জমির কাজে কোথায় আটকে আছেন?";
@@ -525,6 +617,8 @@ it("shows an English homepage with localized catalogue, demo, and video links", 
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Questions about land? Ask us.");
   expect(screen.getByRole("link", { name: "See service details" })).toHaveAttribute("href", "/en/services/joint-inheritance");
   expect(container.querySelectorAll('track[src$=".en.vtt"]')).toHaveLength(3);
+  const regional = within(screen.getByRole("region", { name: "Land-service guidance in your own language" }));
+  expect(regional.getAllByRole("button", { name: /^Play audio —/ })).toHaveLength(3);
   const finalCall = within(screen.getByRole("region", { name: "Ask us any question about land services." }));
   expect(finalCall.getByRole("link", { name: "Watch the call demo" })).toHaveAttribute("href", "#demo");
   const footer = within(screen.getByRole("navigation", { name: "Footer navigation" }));
