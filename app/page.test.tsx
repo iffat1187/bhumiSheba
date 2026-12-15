@@ -142,15 +142,17 @@ it("keeps the demo usable if welcome playback fails and retries from the welcome
   expect(play.mock.contexts[1]).toBe(play.mock.contexts[0]);
 });
 
-it("places the three regional recordings on their matching cards after the sample call", () => {
+it("places the three regional recordings between the hero and the sample call", () => {
   render(<Home />);
 
-  const demo = screen.getByRole("region", { name: "FERBEX কলিং এজেন্ট" });
+  const hero = screen.getByRole("heading", { level: 1 }).closest("section");
   const regional = screen.getByRole("region", { name: "আপনার মাতৃভাষায় ভূমিসেবার সহায়তা নিন" });
+  const demo = screen.getByRole("region", { name: "FERBEX কলিং এজেন্ট" });
   const needs = screen.getByRole("region", { name: "জমির কাজে কোথায় আটকে আছেন?" });
   expect(regional).toHaveAttribute("id", "regional-voices");
-  expect(demo.compareDocumentPosition(regional)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  expect(regional.compareDocumentPosition(needs)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(hero?.nextElementSibling).toBe(regional);
+  expect(regional.nextElementSibling).toContainElement(demo);
+  expect(demo.compareDocumentPosition(needs)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
   const cards = within(regional).getAllByRole("listitem");
   const samples = [

@@ -152,11 +152,12 @@ function QuestionPreview({ questions, locale, onOpen }: {
   );
 }
 
-export function HeroJourney({ intro, note, questions, locale }: {
+export function HeroJourney({ intro, note, questions, locale, children }: {
   intro: ReactNode;
   note: ReactNode;
   questions: Question[];
   locale: Locale;
+  children: ReactNode;
 }) {
   const demo = useRef<CallDemoHandle>(null);
 
@@ -177,6 +178,7 @@ export function HeroJourney({ intro, note, questions, locale }: {
           <div className="hero-note">{note}</div>
         </div>
       </section>
+      {children}
       <div className="shell demo-shell">
         <CallDemo locale={locale} ref={demo} />
       </div>

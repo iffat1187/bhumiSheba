@@ -351,8 +351,9 @@ export default function Home({ locale = "bn" }: { locale?: Locale }) {
               <p className="hero-operator">{t("FERBEX Limited-এর বেসরকারি ভূমিসেবা সহায়তা প্ল্যাটফর্ম", "A private land service guidance platform from FERBEX Limited")}</p>
             </>
           )}
-        />
-        <RegionalVoiceDemos locale={locale} />
+        >
+          <RegionalVoiceDemos locale={locale} />
+        </HeroJourney>
         <CitizenNeeds locale={locale} />
         <JourneyExamples locale={locale} />
         <ApplyFromHome locale={locale} canCall={Boolean(number)} />
