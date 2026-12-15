@@ -4,7 +4,7 @@ import { useCallback, useEffect, useImperativeHandle, useRef, useState, type For
 import { Checkbox } from "@base-ui/react/checkbox";
 import Link from "next/link";
 import { ArrowRight, ArrowUp, AudioLines, Check, ChevronDown, ClipboardList, ExternalLink, Play, RotateCcw, Route, Square } from "lucide-react";
-import { getJourneyExamples, type JourneySlug } from "@/app/journey-examples";
+import { getJourneyExamples, type JourneyPreview } from "@/app/journey-examples";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -18,7 +18,7 @@ const resultStage = stageDelays.length;
 const examples = { bn: getJourneyExamples("bn"), en: getJourneyExamples("en") };
 const welcomeSource = "/audio/bhumi-seba-welcome.m4a";
 
-export type CallDemoHandle = { openExample: (slug: JourneySlug) => void };
+export type CallDemoHandle = { openExample: (preview: JourneyPreview) => void };
 
 export function CallDemo({ locale = "bn", ref }: { locale?: Locale; ref?: Ref<CallDemoHandle> }) {
   const t = copyFor(locale);
@@ -27,12 +27,13 @@ export function CallDemo({ locale = "bn", ref }: { locale?: Locale; ref?: Ref<Ca
   const phases = [t("নাগরিকের প্রশ্ন", "Citizen’s question"), t("তথ্য মিলিয়ে দেখা", "Checking details"), t("নমুনা ফল", "Sample result")];
   const findingService = t("প্রাসঙ্গিক সেবা খোঁজা হচ্ছে", "Finding the relevant service");
   const [draft, setDraft] = useState("");
-  const [reply, setReply] = useState("");
+  const [reply, setReply] = useState<{ question: string; followUp: string } | null>(null);
   const [showError, setShowError] = useState(false);
   const [session, setSession] = useState({ choice: 0, stage: resultStage, run: 0, animate: false });
   const [checked, setChecked] = useState<Record<string, string[]>>({});
   const [welcomePlaying, setWelcomePlaying] = useState(false);
   const replyInput = useRef<HTMLInputElement>(null);
+  const writtenDemo = useRef<HTMLDetailsElement>(null);
   const section = useRef<HTMLElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const focusResult = useRef(false);
@@ -137,8 +138,18 @@ export function CallDemo({ locale = "bn", ref }: { locale?: Locale; ref?: Ref<Ca
   }
 
   useImperativeHandle(ref, () => ({
-    openExample(slug) {
-      const index = journeyExamples.findIndex((example) => example.slug === slug);
+    openExample(preview) {
+      if ("followUp" in preview) {
+        welcomeAudio.current?.pause();
+        setShowError(false);
+        setReply(preview);
+        if (writtenDemo.current) {
+          writtenDemo.current.open = true;
+          writtenDemo.current.focus({ preventScroll: true });
+        }
+        return;
+      }
+      const index = journeyExamples.findIndex((example) => example.slug === preview.slug);
       if (index === -1) return;
       startDemo(index);
       section.current?.focus({ preventScroll: true });
@@ -172,13 +183,16 @@ export function CallDemo({ locale = "bn", ref }: { locale?: Locale; ref?: Ref<Ca
       replyInput.current?.focus();
       return;
     }
-    setReply(message);
+    setReply({
+      question: message,
+      followUp: t("জমি কোন এলাকায়? কাজটি নামজারি, রেকর্ড, কর নাকি অন্য কিছু নিয়ে?", "Where is the land? Is this about mutation, records, tax, or something else?"),
+    });
     setDraft("");
   }
 
   function resetDemo() {
     setDraft("");
-    setReply("");
+    setReply(null);
     setShowError(false);
     setChecked((current) => ({ ...current, [slug]: [] }));
     startDemo(choice);
@@ -300,7 +314,7 @@ export function CallDemo({ locale = "bn", ref }: { locale?: Locale; ref?: Ref<Ca
           </Link>
         </section>
       </div>
-      <details className="typed-demo">
+      <details className="typed-demo" id="written-demo" ref={writtenDemo} tabIndex={-1}>
         <summary>{t("লিখে নমুনা দেখুন", "Try the written sample")} <ChevronDown aria-hidden="true" /></summary>
         <form className="demo-form" onSubmit={sendReply}>
           <FieldGroup>
@@ -334,8 +348,8 @@ export function CallDemo({ locale = "bn", ref }: { locale?: Locale; ref?: Ref<Ca
           <div aria-live="polite">
             {reply && (
               <div className="written-reply">
-                <p><strong>{t("নমুনা প্রশ্ন", "Sample question")}</strong> {reply}</p>
-                <p><strong>{t("নমুনা জিজ্ঞাসা", "Sample follow-up")}</strong> {t("জমি কোন এলাকায়? কাজটি নামজারি, রেকর্ড, কর নাকি অন্য কিছু নিয়ে?", "Where is the land? Is this about mutation, records, tax, or something else?")}</p>
+                <p><strong>{t("নমুনা প্রশ্ন", "Sample question")}</strong> {reply.question}</p>
+                <p><strong>{t("নমুনা জিজ্ঞাসা", "Sample follow-up")}</strong> {reply.followUp}</p>
                 <a href="#support">{t("সহায়তার পথ দেখুন", "Find help")} <ArrowRight aria-hidden="true" /></a>
               </div>
             )}

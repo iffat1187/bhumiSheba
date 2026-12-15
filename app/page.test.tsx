@@ -12,6 +12,8 @@ const finalCallHeading = "ভূমিসেবা সংক্রান্ত �
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
 });
@@ -303,7 +305,7 @@ it("links to the configured number from the header, hero, feature, and closing C
   expect(finalNumber.querySelector("bdi")).toHaveAttribute("dir", "ltr");
   expect(finalCall.getByRole("button", { name: "ফোন নম্বর কপি করুন" })).toBeVisible();
   expect(finalCall.queryByRole("link", { name: "কলের ডেমো দেখুন" })).not.toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "এই প্রশ্নের নমুনা দেখুন" })).toHaveAttribute("href", "#demo");
+  expect(screen.getByRole("link", { name: "এই প্রশ্নের নমুনা দেখুন" })).toHaveAttribute("href", "#written-demo");
   expect(screen.getByRole("link", { name: "১৮টি সেবা দেখুন" })).toHaveAttribute("href", "#services");
   const guide = within(screen.getByRole("region", { name: applicationGuide }));
   expect(guide.getByText("জমি নিয়ে কী জানতে চান, FERBEX কলিং এজেন্টকে বাংলায় বলুন। প্রয়োজন হলে জমির এলাকা ও আপনার কাছে কী কাগজ আছে, তা জানান।")).toBeVisible();
@@ -338,14 +340,14 @@ it("orders four preparation and application steps and offers the service catalog
 });
 
 it.each([
-  [0, "মায়ের জমিতে আমাদের সবার নাম তুলতে চাই।", "নামজারি করব কীভাবে?", "joint-inheritance"],
-  [1, "আমার খতিয়ানের কপি কোথায় পাব?", "খতিয়ান কোথায় পাব?", "certified-khatian"],
-  [2, "ভূমি কর দিয়েছি। দাখিলা কোথায় পাব?", "দাখিলা কীভাবে পাব?", "tax-receipt"],
-] as const)("opens question %i in the existing demo", (index, question, choice, slug) => {
+  [19, "মায়ের জমিতে আমাদের সবার নাম তুলতে চাই।", "নামজারি করব কীভাবে?", "joint-inheritance"],
+  [20, "আমার খতিয়ানের কপি কোথায় পাব?", "খতিয়ান কোথায় পাব?", "certified-khatian"],
+  [21, "ভূমি কর দিয়েছি। দাখিলা কোথায় পাব?", "দাখিলা কীভাবে পাব?", "tax-receipt"],
+] as const)("opens question %i in the existing demo", (position, question, choice, slug) => {
   render(<Home />);
   const preview = screen.getByRole("region", { name: "নাগরিকের নমুনা প্রশ্ন" });
   const next = within(preview).getByRole("button", { name: "পরের প্রশ্ন" });
-  for (let step = 0; step < index; step++) fireEvent.click(next);
+  for (let step = 1; step < position; step++) fireEvent.click(next);
   expect(preview.querySelector('blockquote[aria-hidden="false"]')).toHaveTextContent(question);
 
   fireEvent.click(within(preview).getByRole("link", { name: "এই প্রশ্নের নমুনা দেখুন" }));
@@ -355,6 +357,97 @@ it.each([
   fireEvent.click(within(demo).getByRole("button", { name: "ফল দেখুন" }));
   expect(within(demo).getByRole("heading", { name: "নমুনা ফল" })).toHaveFocus();
   expect(within(demo).getByRole("link", { name: "সেবার বিস্তারিত দেখুন" })).toHaveAttribute("href", "/services/" + slug);
+});
+
+it("shows the 18 requested questions first, then the original six, and opens the correct samples", () => {
+  render(<Home />);
+  const preview = within(screen.getByRole("region", { name: "নাগরিকের নমুনা প্রশ্ন" }));
+  const next = preview.getByRole("button", { name: "পরের প্রশ্ন" });
+  const open = preview.getByRole("link", { name: "এই প্রশ্নের নমুনা দেখুন" });
+  const written = screen.getByText("লিখে নমুনা দেখুন").closest("details")!;
+  const questions = [
+    "জমির নামজারি করব কীভাবে?",
+    "অনলাইনে খতিয়ান পাব কীভাবে?",
+    "জমির খাজনা অনলাইনে দেব কীভাবে?",
+    "ওয়ারিশি জমির নামজারি করব কীভাবে?",
+    "নামজারির আবেদনের অবস্থা দেখব কীভাবে?",
+    "মৌজা ম্যাপ কোথায় পাব?",
+    "নামজারি করতে কী কী কাগজ লাগবে?",
+    "নামজারির সরকারি ফি কত?",
+    "নামজারি হতে কত দিন লাগে?",
+    "ওয়ারিশ সনদ কোথায় পাব?",
+    "খতিয়ানে নাম ভুল থাকলে কী করব?",
+    "দাগ নম্বর দিয়ে জমির তথ্য পাব কীভাবে?",
+    "জমি কেনার আগে কী কী যাচাই করব?",
+    "জমির খাজনা বাকি আছে কি না জানব কীভাবে?",
+    "খাজনার রসিদ ডাউনলোড করব কীভাবে?",
+    "নামজারির আবেদন বাতিল হলে কী করব?",
+    "জমির কাগজ হারিয়ে গেলে কী করব?",
+    "ভূমিসেবা নিয়ে অভিযোগ করব কোথায়?",
+    "মায়ের জমিতে আমাদের সবার নাম তুলতে চাই।",
+    "আমার খতিয়ানের কপি কোথায় পাব?",
+    "ভূমি কর দিয়েছি। দাখিলা কোথায় পাব?",
+    "দলিল আমার নামে, খতিয়ানে অন্যের নাম—এখন কী করব?",
+    "ওয়ারিশি জমি ভাগ না করেও কি নামজারি করা যায়?",
+    "যে জমি কিনছি, সেটি নিয়ে মামলা আছে কি না জানব কীভাবে?",
+  ];
+
+  for (const [index, question] of questions.entries()) {
+    const position = index + 1;
+    expect(preview.getByText(position.toLocaleString("bn-BD") + " / ২৪")).toBeVisible();
+    expect(preview.getByRole("blockquote")).toHaveTextContent(question);
+    expect(open).toHaveAccessibleDescription("“" + question + "”");
+    if (position >= 19 && position <= 21) {
+      expect(open).toHaveAttribute("href", "#demo");
+    } else {
+      expect(open).toHaveAttribute("href", "#written-demo");
+      fireEvent.click(open);
+      expect(written).toHaveAttribute("open");
+      expect(written).toHaveFocus();
+      expect(written).toHaveTextContent(question);
+      expect(written).toHaveTextContent(/নমুনা জিজ্ঞাসা .+\?/);
+    }
+    fireEvent.click(next);
+  }
+  expect(preview.getByText("১ / ২৪")).toBeVisible();
+  fireEvent.click(preview.getByRole("button", { name: "আগের প্রশ্ন" }));
+  expect(preview.getByText("২৪ / ২৪")).toBeVisible();
+});
+
+it("auto-swipes every four seconds, restarts the timer after navigation and respects pause", () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(private notify: (entries: Partial<IntersectionObserverEntry>[]) => void) {}
+    observe(target: Element) {
+      if (target.matches(".question-preview")) {
+        this.notify([{ target, isIntersecting: true, intersectionRatio: 1 }]);
+      }
+    }
+    disconnect() {}
+  });
+  render(<Home />);
+  const panel = screen.getByRole("region", { name: "নাগরিকের নমুনা প্রশ্ন" });
+  const preview = within(panel);
+  fireEvent.pointerOver(panel, { pointerType: "mouse" });
+  const tick = () => act(() => { vi.advanceTimersByTime(4000); });
+  for (let step = 1; step <= 24; step++) {
+    const position = (step % 24 + 1).toLocaleString("bn-BD");
+    tick();
+    expect(preview.getByText(position + " / ২৪")).toBeVisible();
+  }
+  act(() => { vi.advanceTimersByTime(3000); });
+  fireEvent.click(preview.getByRole("button", { name: "পরের প্রশ্ন" }));
+  act(() => { vi.advanceTimersByTime(3999); });
+  expect(preview.getByText("২ / ২৪")).toBeVisible();
+  act(() => { vi.advanceTimersByTime(1); });
+  expect(preview.getByText("৩ / ২৪")).toBeVisible();
+  fireEvent.click(preview.getByRole("button", { name: "বিরতি" }));
+  fireEvent.click(preview.getByRole("button", { name: "আগের প্রশ্ন" }));
+  tick();
+  expect(preview.getByText("২ / ২৪")).toBeVisible();
+  fireEvent.click(preview.getByRole("button", { name: "চালান" }));
+  tick();
+  expect(preview.getByText("৩ / ২৪")).toBeVisible();
 });
 
 it.each([undefined, "office@example.com?subject=unexpected"])("keeps the footer navigation available without an approved email (%s)", (email) => {
