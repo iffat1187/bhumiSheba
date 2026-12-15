@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import Home from "./home-page";
 import ServicePage, { generateStaticParams } from "./service-page";
@@ -64,7 +64,7 @@ it("starts one welcome player on Bengali demo link clicks and stops it on questi
   }
   expect(play).toHaveBeenCalledTimes(links.length);
   const player = play.mock.contexts[0] as HTMLAudioElement;
-  expect(player.src).toMatch(/\/audio\/bhumi-seba-welcome-8khz\.wav$/);
+  expect(player.src).toMatch(/\/audio\/bhumi-seba-welcome\.m4a$/);
   expect(play.mock.contexts.every((context) => context === player)).toBe(true);
 
   const demo = within(screen.getByRole("region", { name: "FERBEX কলিং এজেন্ট" }));
@@ -140,6 +140,26 @@ it("keeps the demo usable if welcome playback fails and retries from the welcome
   fireEvent.click(screen.getByRole("button", { name: "স্বাগতবার্তা শুনুন" }));
   expect(play).toHaveBeenCalledTimes(2);
   expect(play.mock.contexts[1]).toBe(play.mock.contexts[0]);
+});
+
+it("tries the welcome on direct Bangla demo entry and lets the existing button retry if autoplay is blocked", async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, "play")
+    .mockRejectedValueOnce(new DOMException("Autoplay blocked", "NotAllowedError"))
+    .mockResolvedValue(undefined);
+  const url = window.location.href;
+  window.history.replaceState(null, "", "/#demo");
+  try {
+    render(<Home />);
+    await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
+    await act(async () => { await Promise.resolve(); });
+
+    const control = screen.getByRole("button", { name: "স্বাগতবার্তা শুনুন" });
+    fireEvent.click(control);
+    expect(play).toHaveBeenCalledTimes(2);
+    expect(play.mock.contexts[1]).toBe(play.mock.contexts[0]);
+  } finally {
+    window.history.replaceState(null, "", url);
+  }
 });
 
 it("places the three regional recordings between the hero and the sample call", () => {

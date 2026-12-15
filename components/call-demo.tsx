@@ -16,7 +16,7 @@ const waveform = [7, 12, 8, 17, 11, 20, 13, 8, 14, 9, 6];
 const stageDelays = [520, 600, 720];
 const resultStage = stageDelays.length;
 const examples = { bn: getJourneyExamples("bn"), en: getJourneyExamples("en") };
-const welcomeSource = "/audio/bhumi-seba-welcome-8khz.wav";
+const welcomeSource = "/audio/bhumi-seba-welcome.m4a";
 
 export type CallDemoHandle = { openExample: (slug: JourneySlug) => void };
 
@@ -82,8 +82,16 @@ export function CallDemo({ locale = "bn", ref }: { locale?: Locale; ref?: Ref<Ca
     }
 
     document.addEventListener("click", handleWelcomeLink, true);
+    let directEntryFrame: number | undefined;
+    if (window.location.hash === "#demo") {
+      directEntryFrame = window.requestAnimationFrame(() => {
+        if (!welcomeAudio.current && window.location.hash === "#demo") playWelcome();
+      });
+    }
+
     return () => {
       document.removeEventListener("click", handleWelcomeLink, true);
+      if (directEntryFrame !== undefined) window.cancelAnimationFrame(directEntryFrame);
       const player = welcomeAudio.current;
       welcomeAudio.current = null;
       if (player) releaseSampleAudio(player);
