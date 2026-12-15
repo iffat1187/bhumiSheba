@@ -397,13 +397,17 @@
 .question-viewport {
   overflow: hidden;
   touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  user-select: none;
   border: 1px solid var(--border);
   border-radius: 0.75rem;
   background: var(--surface-inset);
 }
-.question-track { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; }
+.question-viewport[data-dragging="true"] { cursor: grabbing; }
+.question-track { display: grid; }
 .question-slide {
   display: grid;
+  grid-area: 1 / 1;
   min-width: 0;
   min-height: 9rem;
   align-items: center;
@@ -415,6 +419,7 @@
   font-size: clamp(1.35rem, 2.4vw, 2.05rem);
   font-weight: 750;
   line-height: 1.45;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 .question-preview-actions { flex-wrap: wrap; gap: 0.6rem; }
@@ -1063,7 +1068,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
-  .question-track { transition: transform 350ms ease-in-out; }
+  .question-viewport[data-dragging="false"] .question-slide[data-adjacent="true"] { transition: translate 350ms ease-in-out; }
   .demo-body[data-animate="true"] .message[data-revealed="true"] { animation: demo-turn 220ms ease-out both; }
   .demo-body[data-animate="true"] .demo-result[data-revealed="true"] { animation: demo-turn 300ms ease-out both; }
   .demo-searching[data-searching="true"] .waveform span { animation: sample-wave 500ms ease-in-out; }
