@@ -1,74 +1,79 @@
-import { Headphones, UserRound } from "lucide-react";
+import Image from "next/image";
+import { AudioLines, Headphones, Headset, UserRound } from "lucide-react";
 import { RegionalAudioPlayer } from "@/components/regional-audio-player";
 import { RevealList } from "@/components/reveal-list";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { copyFor, type Locale } from "@/lib/locale";
+import { callTime, type RegionalCall } from "@/lib/regional-voice";
+import "./regional-voice.css";
 
 export function RegionalVoiceDemos({ locale }: { locale: Locale }) {
   const t = copyFor(locale);
   const bangla = t("সাধারণ বাংলা", "Standard Bangla");
   const chatgaiya = t("চাটগাঁইয়া", "Chatgaiya");
-  const samples = [
+  const samples: RegionalCall[] = [
     {
-      id: "bangla-to-bangla",
+      id: "bangla-to-bangla", number: 1, durationMs: 49542,
       title: t("সাধারণ বাংলায় প্রশ্ন ও উত্তর", "Questions and answers in Standard Bangla"),
-      citizenLanguage: bangla,
-      agentLanguage: bangla,
-      duration: 54,
+      citizen: bangla, agent: bangla,
     },
     {
-      id: "chatgaiya-to-chatgaiya",
-      title: t("চাটগাঁইয়ায় উত্তর", "Replying in Chatgaiya"),
-      citizenLanguage: chatgaiya,
-      agentLanguage: chatgaiya,
-      duration: 63,
+      id: "chatgaiya-to-chatgaiya", number: 2, durationMs: 59484,
+      title: t("চাটগাঁইয়ায় প্রশ্ন ও উত্তর", "Questions and answers in Chatgaiya"),
+      citizen: chatgaiya, agent: chatgaiya,
     },
     {
-      id: "chatgaiya-to-bangla",
+      id: "chatgaiya-to-bangla", number: 3, durationMs: 54213,
       title: t("চাটগাঁইয়া প্রশ্ন, সহজ বাংলায় উত্তর", "Chatgaiya question, plain Bangla reply"),
-      citizenLanguage: chatgaiya,
-      agentLanguage: bangla,
-      duration: 59,
+      citizen: chatgaiya, agent: t("সহজ বাংলা", "Plain Bangla"),
     },
   ];
 
   return (
     <section className="shell section-block" id="regional-voices" tabIndex={-1} aria-labelledby="regional-voices-title">
       <div className="section-intro">
-        <h2 id="regional-voices-title">{t("আপনার মাতৃভাষায় ভূমিসেবার সহায়তা নিন", "Land-service guidance in your own language")}</h2>
+        <p className="voice-label"><AudioLines aria-hidden />{t("কলিং এজেন্টের নমুনা কল", "Calling Agent sample calls")}</p>
+        <h2 id="regional-voices-title">
+          {t("আপনার মাতৃভাষায়", "Land-service guidance")}{" "}
+          <span>{t("ভূমিসেবা সহায়তা নিন", "in your own language")}</span>
+        </h2>
         <p>{t(
-          "আমাদের কলিং এজেন্ট সাধারণ বাংলা, সিলেটি ও চাটগাঁইয়া বুঝতে পারে এবং এই ভাষাগুলোতে উত্তরও দিতে পারে। জমি-সংক্রান্ত আপনার প্রশ্ন করুন নিজের ভাষায়। চাইলে উত্তর শুনতে পারেন সহজ বাংলায়।",
-          "Our Calling Agent understands and speaks Standard Bangla, Sylheti, and Chatgaiya. Ask your land question in your own language. You can also hear the answer in plain Bangla.",
+          "বাবার জমি ওয়ারিশদের নামে তুলতে কী কী লাগবে? শুনুন, একই প্রশ্নের উত্তর কলিং এজেন্ট কীভাবে সাধারণ বাংলা বা চাটগাঁইয়ায় দেয়।",
+          "What do heirs need to record their father’s land in their names? Hear the Calling Agent answer in Standard Bangla or Chatgaiya.",
         )}</p>
       </div>
       <RevealList className="feature-grid regional-voices-grid">
-        {samples.map(({ id, title, citizenLanguage, agentLanguage, duration }) => (
-          <li key={id}>
+        {samples.map((call) => (
+          <li key={call.id}>
             <Card className="regional-voice-card">
-              <CardHeader className="gap-2">
-                <Badge variant="secondary">{t("নমুনা কল", "Sample call")}</Badge>
-                <CardTitle><h3>{title}</h3></CardTitle>
-              </CardHeader>
-              <CardContent>
+              <div className="voice-scene">
+                <Image src={`/regional/${call.id}.webp`} alt="" width={1200} height={608}
+                  sizes="(max-width: 760px) 95vw, (max-width: 1250px) 31vw, 380px" />
+                <Badge variant="secondary" className="voice-duration">
+                  <AudioLines aria-hidden />
+                  <time dateTime={`PT${call.durationMs / 1000}S`}>{callTime(Math.ceil(call.durationMs / 1000), locale)}</time>
+                </Badge>
+              </div>
+              <CardHeader><CardTitle><h3>{call.title}</h3></CardTitle></CardHeader>
+              <CardContent className="mt-auto">
                 <dl className="regional-voice-speakers">
-                  <div>
-                    <dt><UserRound aria-hidden="true" /> {t("নাগরিক", "Citizen")}</dt>
-                    <dd>{citizenLanguage}</dd>
-                  </div>
-                  <div>
-                    <dt><Headphones aria-hidden="true" /> {t("FERBEX কলিং এজেন্ট", "FERBEX Calling Agent")}</dt>
-                    <dd>{agentLanguage}</dd>
-                  </div>
+                  <div><dt><UserRound aria-hidden />{t("নাগরিক", "Citizen")}</dt><dd>{call.citizen}</dd></div>
+                  <div><dt><Headset aria-hidden />{t("কলিং এজেন্ট", "Calling Agent")}</dt><dd>{call.agent}</dd></div>
                 </dl>
               </CardContent>
-              <CardFooter className="mt-auto">
-                <RegionalAudioPlayer src={`/audio/regional/${id}.mp3`} title={title} locale={locale} duration={duration} />
+              <CardFooter>
+                <RegionalAudioPlayer call={call} locale={locale} />
               </CardFooter>
             </Card>
           </li>
         ))}
       </RevealList>
+      <p className="voice-notice">
+        <Headphones aria-hidden />
+        {t("এগুলো আগে রেকর্ড করা নমুনা কল। FERBEX একটি বেসরকারি ভূমিসেবা সহায়তা প্ল্যাটফর্ম।",
+          "These are recorded samples. FERBEX is a private land-service assistance platform.")}
+      </p>
     </section>
   );
 }

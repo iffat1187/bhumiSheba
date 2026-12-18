@@ -1,9 +1,11 @@
 let activeSample: HTMLAudioElement | null = null;
 
+export function pauseActiveSample() {
+  if (activeSample && !activeSample.paused) activeSample.pause();
+}
+
 export function playSampleAudio(player: HTMLAudioElement) {
-  if (activeSample && activeSample !== player && !activeSample.paused) {
-    activeSample.pause();
-  }
+  if (activeSample !== player) pauseActiveSample();
   activeSample = player;
   return player.play();
 }
