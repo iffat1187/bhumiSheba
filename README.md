@@ -27,7 +27,21 @@ Use **BN / EN** in the header or mobile menu to switch between Bangla and Englis
 
 On the Bangla homepage, **কলের ডেমো দেখুন** plays the welcome recording as it opens `#demo`. A direct visit to `#demo` starts playback when the browser allows autoplay. In the demo, press **স্বাগতবার্তা বন্ধ করুন** to stop it or **স্বাগতবার্তা শুনুন** to play from the beginning. Selecting a sample question also stops the recording.
 
-The regional voice section at `#regional-voices` appears immediately after the hero, before the interactive sample call at `#demo`. Its three cards play recorded examples in Standard Bangla and Chatgaiya on both language versions of the homepage. Press **অডিও শুনুন** to play, **বিরতি দিন** to pause, and **চালিয়ে যান** to resume. Starting a different recording pauses the previous one, including the sample call's welcome audio. The web MP3s are in `public/audio/regional`, mapped in card order from the reviewed video clips 03, 02, and 01. The recordings are available for playback. Synchronized transcripts await the approved scripts.
+### Regional conversations
+
+The three cards at `#regional-voices` sit between the hero and the interactive demo. **কল শুনুন** opens the selected recording in a dialog on desktop or a bottom sheet on mobile. **সংলাপ পড়ুন** shows the transcript without starting or preloading audio. Select a sentence to listen from that point. Pause, seek, skip five seconds, mute, change speed, or replay. Escape and the close button stop playback. The welcome recording and regional calls share one audio owner.
+
+Both homepage languages keep the original Bangla and Chatgaiya dialogue. Controls and speaker labels follow the page language. These are recorded examples. The speaker indicator is active only during recorded speech. The player never asks for microphone permission.
+
+| Card | Speech | Source clip | Sentences |
+| --- | --- | --- | --- |
+| `bangla-to-bangla` | Standard Bangla → Standard Bangla | 03 | 16 |
+| `chatgaiya-to-chatgaiya` | Chatgaiya → Chatgaiya | 02 | 19 |
+| `chatgaiya-to-bangla` | Chatgaiya → plain Bangla | 01 | 17 |
+
+The MP3s in `public/audio/regional` use the approved Phase 01 v2 cuts, including the original greetings. The Phase 02 text and timings live in `lib/regional-cues.json`. Times are milliseconds from the beginning of each audio file, start inclusive and end exclusive. Keep the pauses between sentences. Each `public/regional/*.wave` is a decorative amplitude envelope (one unsigned byte from 0 to 100 per 20 ms of audio). The audio and text work without the waveform. Update the timings, card duration and envelope together if a recording changes.
+
+Before publication, review the recorded land-office introduction against FERBEX’s private identity and verify the spoken document and fee information with the responsible government service.
 
 ### Enable the approved phone CTA
 

@@ -737,34 +737,6 @@
 .service-general .feature-icon { background: var(--card); }
 .service-general .service-links a { padding-inline: 0.8rem; border: 1px solid var(--border); border-radius: 0.6rem; background: var(--card); }
 
-.regional-voice-card {
-  --card-spacing: clamp(0.9rem, 1.6vw, 1.2rem);
-  height: 100%;
-  border: 1px solid var(--border);
-  border-block-start: 3px solid var(--primary);
-}
-.regional-voice-card [data-slot="card-title"] { font-size: 1.12rem; font-weight: 750; line-height: 1.5; }
-.regional-voice-speakers { display: grid; gap: 0.45rem; }
-.regional-voice-speakers > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.2rem 0.65rem;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--muted);
-}
-.regional-voice-speakers > div:last-child { background: var(--secondary); }
-.regional-voice-speakers dt { display: flex; align-items: center; gap: 0.38rem; font-size: 0.83rem; }
-.regional-voice-speakers dt svg { width: 1rem; height: 1rem; flex: none; color: var(--primary); }
-.regional-voice-speakers dd { font-weight: 700; }
-.regional-audio { width: 100%; }
-.regional-audio-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; }
-.regional-audio .waveform { margin-inline-start: auto; opacity: 0.55; }
-.regional-audio[data-playing="true"] .waveform { opacity: 1; }
-
 .landing-page :is(.needs-grid > li, .example-grid > li, .regional-voices-grid > li, .service-grid > li, .product-card-item) {
   --card-edge: color-mix(in oklab, var(--foreground) 10%, transparent);
   --card-edge-highlight: color-mix(in oklab, var(--primary) 34%, var(--border));
@@ -1072,8 +1044,6 @@
   .demo-body[data-animate="true"] .message[data-revealed="true"] { animation: demo-turn 220ms ease-out both; }
   .demo-body[data-animate="true"] .demo-result[data-revealed="true"] { animation: demo-turn 300ms ease-out both; }
   .demo-searching[data-searching="true"] .waveform span { animation: sample-wave 500ms ease-in-out; }
-  .regional-audio[data-playing="true"] .waveform span { animation: sample-wave 750ms ease-in-out infinite; }
-  .regional-audio[data-playing="true"] .waveform span:nth-child(even) { animation-delay: 160ms; }
   .demo-checkmark { transition: opacity 140ms ease-out, transform 140ms ease-out; }
   .demo-progress li::after { transition: background 220ms ease; }
   .survey-marker { animation: survey-fade 1250ms ease-out both; }

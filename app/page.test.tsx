@@ -168,7 +168,7 @@ it("places the three regional recordings between the hero and the sample call", 
   render(<Home />);
 
   const hero = screen.getByRole("heading", { level: 1 }).closest("section");
-  const regional = screen.getByRole("region", { name: "আপনার মাতৃভাষায় ভূমিসেবার সহায়তা নিন" });
+  const regional = screen.getByRole("region", { name: "আপনার মাতৃভাষায় ভূমিসেবা সহায়তা নিন" });
   const demo = screen.getByRole("region", { name: "FERBEX কলিং এজেন্ট" });
   const needs = screen.getByRole("region", { name: "জমির কাজে কোথায় আটকে আছেন?" });
   expect(regional).toHaveAttribute("id", "regional-voices");
@@ -179,22 +179,22 @@ it("places the three regional recordings between the hero and the sample call", 
   const cards = within(regional).getAllByRole("listitem");
   const samples = [
     ["সাধারণ বাংলায় প্রশ্ন ও উত্তর", "সাধারণ বাংলা", "সাধারণ বাংলা", "bangla-to-bangla"],
-    ["চাটগাঁইয়ায় উত্তর", "চাটগাঁইয়া", "চাটগাঁইয়া", "chatgaiya-to-chatgaiya"],
-    ["চাটগাঁইয়া প্রশ্ন, সহজ বাংলায় উত্তর", "চাটগাঁইয়া", "সাধারণ বাংলা", "chatgaiya-to-bangla"],
+    ["চাটগাঁইয়ায় প্রশ্ন ও উত্তর", "চাটগাঁইয়া", "চাটগাঁইয়া", "chatgaiya-to-chatgaiya"],
+    ["চাটগাঁইয়া প্রশ্ন, সহজ বাংলায় উত্তর", "চাটগাঁইয়া", "সহজ বাংলা", "chatgaiya-to-bangla"],
   ];
   expect(cards).toHaveLength(samples.length);
   for (const [index, [title, citizenLanguage, agentLanguage, file]] of samples.entries()) {
     const card = within(cards[index]);
     expect(card.getByRole("heading", { name: title })).toBeVisible();
-    expect(card.getAllByRole("term").map((speaker) => speaker.textContent?.trim())).toEqual(["নাগরিক", "FERBEX কলিং এজেন্ট"]);
+    expect(card.getAllByRole("term").map((speaker) => speaker.textContent?.trim())).toEqual(["নাগরিক", "কলিং এজেন্ট"]);
     expect(card.getAllByRole("definition").map((language) => language.textContent)).toEqual([citizenLanguage, agentLanguage]);
-    expect(card.getByRole("button", { name: `অডিও শুনুন — ${title}` })).toBeVisible();
+    expect(card.getByRole("button", { name: `কল শুনুন — ${title}` })).toBeVisible();
     expect(cards[index].querySelector("audio")).toHaveAttribute("src", `/audio/regional/${file}.mp3`);
     expect(cards[index].querySelector("audio")).toHaveAttribute("preload", "none");
   }
 });
 
-it("pauses and resumes regional recordings and plays only one sample at a time", () => {
+function mockCallPlayback() {
   const playing = new Set<HTMLMediaElement>();
   vi.spyOn(HTMLMediaElement.prototype, "paused", "get").mockImplementation(function (this: HTMLMediaElement) {
     return !playing.has(this);
@@ -209,53 +209,95 @@ it("pauses and resumes regional recordings and plays only one sample at a time",
     playing.delete(this);
     fireEvent.pause(this);
   });
+  return { playing, play };
+}
+
+it("keeps the welcome sample and regional call exclusive, with pause, resume, skip and close", async () => {
+  const { playing, play } = mockCallPlayback();
   render(<Home />);
   expect(play).not.toHaveBeenCalled();
-
-  const regional = within(screen.getByRole("region", { name: "আপনার মাতৃভাষায় ভূমিসেবার সহায়তা নিন" }));
-  const [bangla, chatgaiya] = regional.getAllByRole("button", { name: /^অডিও শুনুন/ });
-  fireEvent.click(bangla);
-  const player = play.mock.contexts[0] as HTMLAudioElement;
-  player.currentTime = 6;
-  bangla.focus();
-  fireEvent.click(bangla);
-  expect(bangla).toHaveAccessibleName(/^চালিয়ে যান/);
-  expect(bangla).toHaveFocus();
-  fireEvent.click(bangla);
-  expect(play.mock.contexts[1]).toBe(player);
-  expect(player.currentTime).toBe(6);
-
-  fireEvent.click(chatgaiya);
-  expect(bangla).toHaveAccessibleName(/^চালিয়ে যান/);
-  expect(chatgaiya).toHaveAccessibleName(/^বিরতি দিন/);
-  expect(playing.size).toBe(1);
-
   fireEvent.click(screen.getByRole("button", { name: "স্বাগতবার্তা শুনুন" }));
-  expect(chatgaiya).toHaveAccessibleName(/^চালিয়ে যান/);
-  expect(playing.size).toBe(1);
-  fireEvent.click(chatgaiya);
-  expect(screen.getByRole("button", { name: "স্বাগতবার্তা শুনুন" })).toBeVisible();
+  const welcome = play.mock.contexts[0] as HTMLAudioElement;
+  expect(playing.has(welcome)).toBe(true);
+
+  const trigger = screen.getAllByRole("button", { name: /^কল শুনুন —/ })[0];
+  fireEvent.click(trigger);
+  const dialog = within(await screen.findByRole("dialog"));
+  const player = play.mock.contexts[1] as HTMLAudioElement;
+  expect(playing).toEqual(new Set([player]));
+  player.currentTime = 0.5;
+  fireEvent.timeUpdate(player);
+  expect(await dialog.findByText("আসসালামু আলাইকুম।")).toBeVisible();
+  expect(dialog.queryByText("ওয়ালাইকুম সালাম।")).not.toBeInTheDocument();
+  expect(dialog.getByRole("status")).toHaveTextContent("কলিং এজেন্ট কথা বলছেন");
+  player.currentTime = 4.6;
+  fireEvent.timeUpdate(player);
+  expect(dialog.getByText("ওয়ালাইকুম সালাম।")).toBeVisible();
+  expect(dialog.getByRole("status")).toHaveTextContent("নাগরিক কথা বলছেন");
+  player.currentTime = 5.4;
+  fireEvent.timeUpdate(player);
+  expect(dialog.getByRole("status")).toHaveTextContent("কথার বিরতি");
+
+  fireEvent.click(dialog.getByRole("button", { name: "বিরতি দিন" }));
+  expect(player.paused).toBe(true);
+  fireEvent.click(dialog.getByRole("button", { name: "৫ সেকেন্ড পেছনে যান" }));
+  expect(player.currentTime).toBeCloseTo(0.4);
+  expect(dialog.queryByText("ওয়ালাইকুম সালাম।")).not.toBeInTheDocument();
+  fireEvent.click(dialog.getByRole("button", { name: "৫ সেকেন্ড এগিয়ে যান" }));
+  fireEvent.change(dialog.getByRole("combobox"), { target: { value: "0.75" } });
+  expect(player.playbackRate).toBe(0.75);
+  fireEvent.click(dialog.getByRole("button", { name: "শব্দ বন্ধ করুন" }));
+  expect(player.muted).toBe(true);
+  fireEvent.click(dialog.getByRole("button", { name: "চালিয়ে যান" }));
+  expect(player.currentTime).toBeCloseTo(5.4);
+  expect(playing.has(player)).toBe(true);
+  fireEvent.click(dialog.getByRole("button", { name: "কল বন্ধ করুন" }));
+  expect(playing.size).toBe(0);
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  fireEvent.click(screen.getAllByRole("button", { name: /^কল শুনুন —/ })[1]);
+  expect((play.mock.contexts.at(-1) as HTMLAudioElement).src).toMatch(/chatgaiya-to-chatgaiya.mp3$/);
   expect(playing.size).toBe(1);
 });
 
-it("offers a retry for regional audio errors and a replay after the recording ends", async () => {
-  const play = vi.spyOn(HTMLMediaElement.prototype, "play")
-    .mockRejectedValueOnce(new Error("Playback unavailable"))
-    .mockResolvedValue(undefined);
+it.each([16, 19, 17])("opens a silent transcript of %i sentences and starts at the chosen sentence", async (count) => {
+  const { play } = mockCallPlayback();
   render(<Home />);
+  const index = [16, 19, 17].indexOf(count);
+  fireEvent.click(screen.getAllByRole("button", { name: /^সংলাপ পড়ুন —/ })[index]);
+  const dialog = within(await screen.findByRole("dialog"));
+  const lines = await dialog.findAllByRole("button", { name: /এখান থেকে শুনুন/ });
+  expect(lines).toHaveLength(count);
+  for (const line of lines) {
+    expect(line).not.toHaveTextContent(/[০-৯0-9]{2}:[০-৯0-9]{2}/);
+    expect(line).toHaveAccessibleName(/এখান থেকে শুনুন$/);
+  }
+  expect(dialog.getByRole("slider")).toHaveAttribute("aria-valuetext", "০০:০০");
+  expect(play).not.toHaveBeenCalled();
+  fireEvent.click(lines[3]);
+  const player = play.mock.contexts[0] as HTMLAudioElement;
+  expect(player.currentTime).toBe([4.36, 4.72, 3.86][index]);
+  expect(lines[3]).toHaveAttribute("aria-current", "true");
+  fireEvent.click(dialog.getByRole("button", { name: "কথোপকথন" }));
+  expect(dialog.getAllByRole("button", { name: /এখান থেকে শুনুন/ })).toHaveLength(4);
+});
 
-  const regional = within(screen.getByRole("region", { name: "আপনার মাতৃভাষায় ভূমিসেবার সহায়তা নিন" }));
-  const button = regional.getAllByRole("button", { name: /^অডিও শুনুন/ })[0];
-  fireEvent.click(button);
-  expect(await regional.findByRole("status")).toHaveTextContent("অডিওটি চালু করা যায়নি। আবার চেষ্টা করুন।");
-  expect(button).toHaveAccessibleName(/^আবার চেষ্টা করুন/);
-
-  fireEvent.click(button);
+it("offers retry and replay inside the call dialog, keeping the written transcript available", async () => {
+  const { play } = mockCallPlayback();
+  play.mockRejectedValueOnce(new Error("Playback unavailable"));
+  render(<Home />);
+  fireEvent.click(screen.getAllByRole("button", { name: /^কল শুনুন —/ })[0]);
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(await dialog.findByText("অডিওটি চালু করা যায়নি। আবার চেষ্টা করুন।")).toBeVisible();
+  fireEvent.click(dialog.getByRole("button", { name: "পুরো লেখা" }));
+  expect(dialog.getByText("ওয়ালাইকুম সালাম।")).toBeVisible();
+  fireEvent.click(dialog.getByRole("button", { name: "আবার চেষ্টা করুন" }));
   const player = play.mock.contexts[1] as HTMLAudioElement;
   expect(player).toBe(play.mock.contexts[0]);
+  player.currentTime = 49.54;
   fireEvent.ended(player);
-  expect(button).toHaveAccessibleName(/^আবার শুনুন/);
-  expect(regional.queryByRole("status")).not.toBeInTheDocument();
+  fireEvent.click(dialog.getByRole("button", { name: "আবার শুনুন" }));
+  expect(player.currentTime).toBe(0);
+  expect(play).toHaveBeenCalledTimes(3);
 });
 
 it("places the mission and three actionable needs between the demo and videos", () => {
