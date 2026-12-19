@@ -5,6 +5,15 @@ import Home from "./home-page";
 import ServicePage, { generateStaticParams } from "./service-page";
 import { serviceGroups } from "./ferbex-content";
 import { MobileNavigation } from "@/components/landing-controls";
+import { SiteHeader } from "@/components/site-header";
+
+const { useSession, signOut } = vi.hoisted(() => ({
+  useSession: vi.fn<() => { isPending: boolean; data: { user: { name: string; email: string } } | null }>(
+    () => ({ isPending: false, data: null }),
+  ),
+  signOut: vi.fn(),
+}));
+vi.mock("@/lib/auth-client", () => ({ authClient: { useSession, signOut } }));
 
 const applicationGuide = "ঘরে বসে প্রস্তুতি নিন, নিজেই আবেদন করুন";
 const samplePreparation = "FERBEX-এর নমুনা কলে দেখুন, কীভাবে বাংলায় প্রশ্ন করবেন এবং দরকার হলে জমির এলাকা বা কাগজের কথা জানাবেন।";
@@ -12,6 +21,8 @@ const finalCallHeading = "ভূমিসেবা সংক্রান্ত �
 
 afterEach(() => {
   cleanup();
+  useSession.mockReset();
+  signOut.mockReset();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -716,6 +727,55 @@ it.each([
   expect(faq.getByRole("link", { name: taxLink })).toHaveAttribute("href", `${prefix}/services/tax-receipt`);
   fireEvent.click(faq.getByRole("button", { name: help }));
   expect(faq.getByRole("link", { name: helpLink })).toHaveAttribute("href", `${prefix}/services/general-guidance`);
+});
+
+it.each([
+  ["bn", "", "সাইন ইন", "সাইন আপ", "মেনু খুলুন"],
+  ["en", "/en", "Sign in", "Sign up", "Open menu"],
+] as const)("links to both %s citizen entry pages in the header and mobile menu", (locale, base, login, register, menu) => {
+  render(<SiteHeader home locale={locale} />);
+  const header = within(screen.getByRole("banner"));
+  expect(header.getByRole("link", { name: login })).toHaveAttribute("href", base + "/sign-in");
+  expect(header.getByRole("link", { name: register })).toHaveAttribute("href", base + "/sign-up");
+  fireEvent.click(header.getByRole("button", { name: menu }));
+  const sheet = within(screen.getByRole("dialog"));
+  expect(sheet.getByRole("link", { name: login })).toHaveAttribute("href", base + "/sign-in");
+  expect(sheet.getByRole("link", { name: register })).toHaveAttribute("href", base + "/sign-up");
+});
+
+const citizen = { name: "Test Citizen", email: "citizen@example.com" };
+
+it("shows the profile only after the session loads and offers a retry after sign-out failure", async () => {
+  useSession.mockReturnValueOnce({ isPending: true, data: null });
+  const header = <SiteHeader home locale="en" />;
+  const { rerender } = render(header);
+  expect(screen.getByRole("status")).toHaveTextContent("Checking account");
+  expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+  useSession.mockReturnValue({ isPending: false, data: { user: citizen } });
+  rerender(<SiteHeader home locale="en" />);
+  expect(screen.getByRole("link", { name: "Open Agent" })).toHaveAttribute("href", "/en/agent");
+  expect(screen.queryByRole("link", { name: "Sign up" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Profile" }));
+  const profile = within(await screen.findByRole("dialog", { name: "Profile" }));
+  expect(profile.getByText(citizen.name)).toBeVisible();
+  expect(profile.getByText(citizen.email)).toBeVisible();
+  signOut.mockResolvedValue({ error: { status: 503 } });
+  const button = profile.getByRole("button", { name: "Sign out" });
+  fireEvent.click(button);
+  expect(await profile.findByRole("alert")).toHaveTextContent("Couldn’t sign out");
+  expect(button).toBeEnabled();
+  expect(signOut).toHaveBeenCalledOnce();
+});
+
+it("keeps profile, agent and sign-out together in the signed-in Bangla mobile menu", () => {
+  useSession.mockReturnValue({ isPending: false, data: { user: citizen } });
+  render(<SiteHeader home />);
+  fireEvent.click(screen.getByRole("button", { name: "মেনু খুলুন" }));
+  const sheet = within(screen.getByRole("dialog"));
+  expect(sheet.getByRole("group", { name: "প্রোফাইল" })).toHaveTextContent(citizen.email);
+  expect(sheet.getByRole("link", { name: "এজেন্ট খুলুন" })).toHaveAttribute("href", "/agent");
+  expect(sheet.getByRole("button", { name: "সাইন আউট" })).toBeEnabled();
+  expect(sheet.queryByRole("link", { name: "সাইন ইন" })).toBeNull();
 });
 
 it("exposes the section links, theme, and sample call in the mobile sheet", () => {

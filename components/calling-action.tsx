@@ -4,12 +4,13 @@ import { Phone, Play } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { copyFor, localizedPath, type Locale } from "@/lib/locale";
 
-export function CallingAction({ number, className, home = true, onClick, locale = "bn" }: {
+export function CallingAction({ number, className, home = true, onClick, locale = "bn", variant = "default" }: {
   number?: string;
   className: string;
   home?: boolean;
   onClick?: MouseEventHandler<HTMLAnchorElement>;
   locale?: Locale;
+  variant?: "default" | "outline";
 }) {
   const t = copyFor(locale);
   const ActionLink = number || home ? "a" : Link;
@@ -17,7 +18,7 @@ export function CallingAction({ number, className, home = true, onClick, locale 
 
   return (
     <ActionLink
-      className={buttonVariants({ size: "lg", className })}
+      className={buttonVariants({ variant, size: "lg", className })}
       href={href}
       data-demo-welcome={locale === "bn" && home && !number ? "" : undefined}
       onClick={onClick}
