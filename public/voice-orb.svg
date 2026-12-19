@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" fill="none">
+  <defs>
+    <radialGradient id="sea" cx=".34" cy=".14" r=".87">
+      <stop stop-color="#f5fff5"/>
+      <stop offset=".23" stop-color="#a0f8dd"/>
+      <stop offset=".5" stop-color="#1fcab4"/>
+      <stop offset=".72" stop-color="#008d81"/>
+      <stop offset=".92" stop-color="#124e55"/>
+      <stop offset="1" stop-color="#16afa1"/>
+    </radialGradient>
+    <linearGradient id="foam" x2=".85" y2=".6">
+      <stop stop-color="#008773"/>
+      <stop offset=".43" stop-color="#9cffe3"/>
+      <stop offset=".72" stop-color="#fffee9"/>
+      <stop offset="1" stop-color="#97f1d8"/>
+    </linearGradient>
+    <linearGradient id="deep" x2=".32" y2="1">
+      <stop stop-color="#89ffe5"/>
+      <stop offset=".35" stop-color="#009f98"/>
+      <stop offset=".69" stop-color="#027572"/>
+      <stop offset="1" stop-color="#002e41"/>
+    </linearGradient>
+    <radialGradient id="dawn" cx=".85" cy=".8" r=".41">
+      <stop stop-color="#ffe090"/>
+      <stop offset=".23" stop-color="#f3e7a4" stop-opacity=".84"/>
+      <stop offset=".56" stop-color="#64fdc4" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#3bf4ca" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rim" cx=".5" cy=".51" r=".51">
+      <stop offset=".73" stop-color="#49fcf7" stop-opacity="0"/>
+      <stop offset=".92" stop-color="#b2ffee" stop-opacity=".13"/>
+      <stop offset=".97" stop-color="#ecffff" stop-opacity=".52"/>
+      <stop offset="1" stop-color="#ecffff" stop-opacity=".89"/>
+    </radialGradient>
+    <filter id="cloud" x="-30%" y="-40%" width="160%" height="180%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".013 .027" numOctaves="5" seed="3" result="waves"/>
+      <feDisplacementMap in="SourceGraphic" in2="waves" scale="112" xChannelSelector="R" yChannelSelector="B"/>
+      <feGaussianBlur stdDeviation="1.2" result="fine"/>
+      <feGaussianBlur stdDeviation="13"/>
+      <feComposite in2="fine" operator="arithmetic" k2=".63" k3=".55"/>
+    </filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="18"/></filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".76" numOctaves="3" stitchTiles="stitch"/>
+    </filter>
+    <clipPath id="disc"><circle cx="250" cy="250" r="250"/></clipPath>
+  </defs>
+  <g clip-path="url(#disc)">
+    <path fill="url(#sea)" d="M0 0h500v500H0z"/>
+    <g filter="url(#soft)">
+      <path fill="#007a7e" d="M-28 180Q69 61 200 165T530 52L470 358 4 380Z"/>
+      <path fill="#e1fff0" d="M-55 287Q32 44 199 165Q363 296 540 16Q414 360 244 267Q49 125-55 287"/>
+      <path fill="#42fad2" d="M220-10Q480 62 428 230L527 243V-22Z"/>
+    </g>
+    <g filter="url(#cloud)">
+      <path fill="url(#foam)" d="M-25 260C164 39 241 410 515 35C344 397 89 163 0 345Z"/>
+      <path fill="url(#deep)" d="M-31 181C157 335 247 81 386 164S495 302 565 202L443 428L21 445Z"/>
+      <path fill="#edfff7" opacity=".88" d="M-51 152C139 414 313 11 510 175C331 55 119 465-51 152"/>
+      <path fill="#69ffed" opacity=".7" d="M-40 207Q97 376 240 242T540 246Q356 79 210 298T-40 207"/>
+      <path fill="#00475c" opacity=".78" d="M4 230C196 565 364 84 556 342C379 210 199 611 4 230"/>
+      <path fill="url(#foam)" d="M-49 252C210 520 287 97 560 205C298 142 120 541-49 252"/>
+    </g>
+    <path fill="url(#dawn)" d="M0 0h500v500H0z"/>
+    <g fill="#ebfff7" filter="url(#soft)">
+      <path d="M90 154Q196-20 357 48Q141 56 90 154"/>
+      <path d="M143 421C272 464 337 280 508 286C368 290 363 483 143 421"/>
+    </g>
+    <path fill="url(#rim)" d="M0 0h500v500H0z"/>
+    <path filter="url(#grain)" opacity=".1" d="M0 0h500v500H0z"/>
+  </g>
+</svg>

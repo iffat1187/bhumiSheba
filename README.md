@@ -17,12 +17,58 @@ For the Section 01 preview, run `npm.cmd run dev -- --port 3300` and open [local
 
 Use **BN / EN** in the header or mobile menu to switch between Bangla and English on the current page. English pages use `/en` and `/en/services/…`. The original Bangla URLs stay available. English sample videos include captions and translated transcripts.
 
+## Citizen authentication
+
+Choose [সাইন ইন](http://localhost:3000/sign-in) or [সাইন আপ](http://localhost:3000/sign-up) in the homepage header or mobile menu. English versions are available at [Sign in](http://localhost:3000/en/sign-in) and [Sign up](http://localhost:3000/en/sign-up). Both options use Google. The first successful visit creates a citizen account. Cancelling returns to the same screen and language.
+
+When signed in, choose **এজেন্ট খুলুন / Open Agent** on the homepage to return to the agent. Open **প্রোফাইল / Profile** to see your name, email, Google photo when available, and **সাইন আউট / Sign out**. On smaller screens the profile button shows an avatar. The mobile menu also provides these account options, language, theme and the demo or phone action.
+
+Signed-in citizens go straight to the protected [বাংলা](http://localhost:3000/agent) or [English](http://localhost:3000/en/agent) voice preview. The sidebar holds the account details, sign-out, land services and public sample call. Open the menu on phones. Sign-out returns to the homepage in the selected language. The website and sample calls remain public.
+
+### Voice Agent preview
+
+- **Start voice** or the waveform button in chat opens the call preview with the microphone off. The transcript scrolls above a small animated orb and the call controls. A live calling agent has not been connected.
+- In a new call, **নমুনা কল শুনুন / Play Bangla sample call** plays a recorded conversation. The captions and orb follow the speakers. Starting the microphone or submitting a message closes the example. Sample captions stay separate from your messages.
+- **Unmute** starts browser transcription. As you speak, interim words update in place and finished phrases join the transcript. **Mute** finishes transcription. Tap the mic again if the browser stops or the one-minute limit is reached. You can also type and press Enter. **End** (×) stops audio and returns to chat with your completed turns and unsent draft, or to the welcome screen if both are empty.
+- **Type** opens the chat composer. **Dictate message** starts browser speech recognition for one question in Bangla (`bn-BD`) or English (`en-US`). The browser may request microphone permission and process audio online. FERBEX does not upload or save the audio. Use localhost or HTTPS in a supported browser. If speech recognition is unavailable, type or use the keyboard’s microphone.
+- Speech appears in the draft. Pause after speaking or use the checkmark to finish. The microphone stops after a minute at most. Cancel with × or Escape to restore the previous draft. Hiding the page or leaving the chat also cancels dictation. Review the text and use the arrow or Enter for a local preview. Shift+Enter inserts a new line. Messages stay in memory on this page. **New chat**, selecting a sample, switching languages or reloading clears them.
+- **Samples** opens the three scripted land-service conversations from the homepage. Each links to its service guide. The preview uses `components/voice-preview.tsx` for the controls and `components/voice-agent.tsx` for navigation.
+
+### Configure Google sign-in and PostgreSQL
+
+1. Use a dedicated PostgreSQL database. The migration role needs permission to create tables and indexes in the database's default schema.
+2. Copy the keys from [`.env.example`](.env.example) into the untracked `.env.local`, preserving existing values. Set `DATABASE_URL` to the PostgreSQL connection string. Generate a separate `BETTER_AUTH_SECRET` once with `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`.
+3. For the development Google web client, register `http://localhost:3000/api/auth/callback/google` as an authorized redirect URI. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `BETTER_AUTH_URL=http://localhost:3000`. Use the same port for the browser and app.
+4. Run `npm.cmd run db:migrate` before starting the server with `npm.cmd run dev`. Run the migration again after auth schema changes. It manages the user, account, session, verification and rate-limit tables. The website never runs migrations during requests.
+
+With no active session, [get-session](http://localhost:3000/api/auth/get-session) returns `null`. The auth API returns 503 when its settings are missing. Google sign-in uses basic identity scopes. The app keeps the Google account ID and discards the provider tokens. Sign-out revokes the current FERBEX session.
+
+For a local Google sign-in test, run `npm.cmd run build` followed by `npm.cmd run start:auth` from a terminal with outbound HTTPS access. The preview checks local PostgreSQL and connectivity to Google's token and public-key endpoints before starting on [localhost:3000](http://localhost:3000). The checks send no Google credentials. They cannot confirm a user's sign-in. If the server logs `fetch failed` with `EACCES`, check that the server process can reach `oauth2.googleapis.com` and `www.googleapis.com`. Restart with network access and choose **Continue with Google** again to begin a fresh sign-in.
+
+For production use a separate database and Google project, fresh secrets and an HTTPS origin without a trailing slash. Register the same callback path on that origin. Keep all five settings server-side.
+
+### Implementation references
+
+- [Google provider configuration](https://better-auth.com/docs/authentication/google) and [Next.js integration](https://better-auth.com/docs/integrations/next) cover the redirect and request handler used by [the server configuration](lib/auth.mts) and [the auth route](app/api/auth/%5B...all%5D/route.ts).
+- [SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) describes browser support and audio processing. [Continuous recognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/continuous) lets [the dictation hook](components/use-dictation.ts) collect multiple phrases in a call. Chat dictation uses a single utterance.
+- [The sample player](components/call-sample.tsx) matches the recorded audio to [timed captions](lib/regional-cues.json). [The call preview](components/call-preview.tsx) keeps those captions separate from the citizen's transcript.
+
+### Local Windows PostgreSQL
+
+For a checkout with the portable PostgreSQL tools in `.data/pgsql` and an initialized FERBEX cluster in `.data/ferbex/cluster`, the database listens on `127.0.0.1:55432`. After a restart, run the following from the project root.
+
+```powershell
+.\.data\pgsql\bin\pg_ctl.exe -D .data/ferbex/cluster -l .data/ferbex/postgres.log -w start
+```
+
+To stop this instance, run `.\.data\pgsql\bin\pg_ctl.exe -D .data/ferbex/cluster -m fast -w stop`. The `.data` directory contains private database files and is excluded from Git. Fresh clones can use any dedicated PostgreSQL instance through `DATABASE_URL`.
+
 ## Calling Agent and demo
 
 - **Available now.** The searchable catalogue links to 18 prerendered Bangla service profiles. Choose **নামজারি**, **খতিয়ান**, or **কর** under the search box, or type a familiar term such as “পর্চা” or “খাজনা”. Choose **সব সেবা** to clear the filter. The search runs in the browser.
 - **Simulated.** **কলের ডেমো দেখুন** opens **নমুনা কল**. The hero preview shows 24 questions. Swipe or use the arrow buttons, then choose **এই প্রশ্নের নমুনা দেখুন**. Questions 1–18 and 22–24 open the written sample with a matching follow-up. Questions 19–21 open the sample calls about inheritance, a khatian copy, and a dakhila. While visible, the preview slides to the next question every four seconds and loops from 24 to 1. Resting the pointer over the card keeps it playing. A swipe, drag, or arrow click gives the new question four seconds before the next slide. Keyboard focus or **বিরতি** pauses autoplay until you choose **চালান**. Reduced motion keeps navigation manual and instant. The demo reveals the question, follow-up, reply, and result in order. **ফল দেখুন** reveals the complete conversation and focuses the result heading. With reduced motion, selecting an example shows the transcript and result immediately. Each result has a checklist, next action, official destination, and a matching service profile. Checkmarks are kept separately for each example in the current page. **আবার দেখুন** clears the active example’s checkmarks. **লিখে নমুনা দেখুন** uses the shadcn/ui Input Group to show a scripted follow-up. Drafts and replies stay in the current page and clear on replay or reload.
 - **Animated examples.** Three cards show how fictional inheritance, certified-copy, and tax questions lead to different service pages. Each has a short, silent Bangla clip, a Bangla transcript, and a working service link. The Bangla play button starts the self-hosted MP4 and opens the browser’s playback controls. The sample data lives in `app/journey-examples.ts`.
-- **Awaiting configuration.** Telephone routing, browser microphone, live typed guidance, My Work, and FERBEX support require confirmed product routes. The landing page presents these workflows as planned and shows product examples using fictional data.
+- **Awaiting configuration.** Telephone routing, live voice calls, live typed guidance, My Work, and FERBEX support require confirmed product routes. The landing page presents these workflows as planned and shows product examples using fictional data.
 - **Official application.** The Bangla guide explains citizen review of documents, filing through the applicable government channel, and government responsibility for official decisions, copies, and payments. The SRS treats direct filing from FERBEX as a future authorized integration.
 
 On the Bangla homepage, **কলের ডেমো দেখুন** plays the welcome recording as it opens `#demo`. A direct visit to `#demo` starts playback when the browser allows autoplay. In the demo, press **স্বাগতবার্তা বন্ধ করুন** to stop it or **স্বাগতবার্তা শুনুন** to play from the beginning. Selecting a sample question also stops the recording.

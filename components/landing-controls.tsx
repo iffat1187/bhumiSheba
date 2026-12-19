@@ -4,6 +4,7 @@ import { useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { ChevronRight, Copy, Layers3, Menu, X } from "lucide-react";
 import { CallingAction } from "@/components/calling-action";
+import { CitizenActions } from "@/components/citizen-actions";
 import { LanguageSwitch } from "@/components/language-switch";
 import { ThemeControl } from "@/components/theme-control";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ export function MobileNavigation({ links, number, home, path = "/", locale = "bn
             <X aria-hidden="true" />
           </SheetClose>
         </SheetHeader>
+        {home && <CitizenActions locale={locale} inSheet />}
         <nav className="mobile-nav" aria-label={t("মোবাইল নেভিগেশন", "Mobile navigation")}>
           {links.map(({ href, label }) => (
             <SectionLink key={href} href={href} onClick={navigate}>

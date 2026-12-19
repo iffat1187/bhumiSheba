@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Layers3 } from "lucide-react";
 import { getNavigation } from "@/app/ferbex-content";
 import { CallingAction } from "@/components/calling-action";
+import { CitizenActions } from "@/components/citizen-actions";
 import { LanguageSwitch } from "@/components/language-switch";
 import { MobileNavigation } from "@/components/landing-controls";
 import { ThemeControl } from "@/components/theme-control";
@@ -36,7 +37,7 @@ export function SiteHeader({ number, home = false, path = "/", locale = "bn" }: 
   return (
     <>
       <a className="skip-link" href="#main-content">{t("মূল অংশে যান", "Skip to main content")}</a>
-      <header className="site-header" id="top">
+      <header className={home ? "site-header home-header" : "site-header"} id="top">
         <div className="shell header-inner">
           <Brand home={home} locale={locale} />
           <nav className="header-nav" aria-label={t("প্রধান নেভিগেশন", "Main navigation")}>
@@ -45,7 +46,8 @@ export function SiteHeader({ number, home = false, path = "/", locale = "bn" }: 
           <div className="header-actions">
             <div className="desktop-theme"><ThemeControl locale={locale} /></div>
             <LanguageSwitch locale={locale} path={path} />
-            <CallingAction number={number} home={home} locale={locale} className="header-action" />
+            <CallingAction number={number} home={home} locale={locale} className="header-action" variant={home ? "outline" : "default"} />
+            {home && <CitizenActions locale={locale} />}
             <div className="mobile-menu"><MobileNavigation links={links} number={number} home={home} locale={locale} path={path} /></div>
           </div>
         </div>
