@@ -4,7 +4,7 @@ import { LoaderCircle, LogOut, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { authClient } from "@/lib/auth-client";
+import { signOut, startGoogle } from "@/lib/auth-client";
 import { copyFor, localizedPath, type Locale } from "@/lib/locale";
 
 function GoogleMark() {
@@ -56,23 +56,12 @@ export function AccessButton({ locale, mode, initialError }: AccessButtonProps) 
     setError(undefined);
     let status;
     try {
-      if (exiting) {
-        const result = await authClient.signOut();
-        if (result.data?.success) {
-          window.location.replace(localizedPath(locale, "/"));
-          return;
-        }
-        status = result.error?.status;
-      } else {
-        const result = await authClient.signIn.social({
-          provider: "google",
-          callbackURL: localizedPath(locale, "/agent"),
-          errorCallbackURL: localizedPath(locale, `/${mode}`),
-        });
-        // Better Auth navigates to the provider after a successful response.
-        if (result.data?.redirect && result.data.url) return;
-        status = result.error?.status;
+      const response = exiting ? await signOut() : await startGoogle(locale, mode);
+      if (response.ok) {
+        if (exiting) window.location.replace(localizedPath(locale, "/"));
+        return;
       }
+      status = response.status;
     } catch {
       // Network errors and provider failures have the same retry action.
     }

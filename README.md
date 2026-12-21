@@ -34,34 +34,22 @@ Signed-in citizens go straight to the protected [বাংলা](http://localho
 - Speech appears in the draft. Pause after speaking or use the checkmark to finish. The microphone stops after a minute at most. Cancel with × or Escape to restore the previous draft. Hiding the page or leaving the chat also cancels dictation. Review the text and use the arrow or Enter for a local preview. Shift+Enter inserts a new line. Messages stay in memory on this page. **New chat**, selecting a sample, switching languages or reloading clears them.
 - **Samples** opens the three scripted land-service conversations from the homepage. Each links to its service guide. The preview uses `components/voice-preview.tsx` for the controls and `components/voice-agent.tsx` for navigation.
 
-### Configure Google sign-in and PostgreSQL
+### Configure Supabase Auth and Google
 
-1. Use a dedicated PostgreSQL database. The migration role needs permission to create tables and indexes in the database's default schema.
-2. Copy the keys from [`.env.example`](.env.example) into the untracked `.env.local`, preserving existing values. Set `DATABASE_URL` to the PostgreSQL connection string. Generate a separate `BETTER_AUTH_SECRET` once with `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`.
-3. For the development Google web client, register `http://localhost:3000/api/auth/callback/google` as an authorized redirect URI. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `BETTER_AUTH_URL=http://localhost:3000`. Use the same port for the browser and app.
-4. Run `npm.cmd run db:migrate` before starting the server with `npm.cmd run dev`. Run the migration again after auth schema changes. It manages the user, account, session, verification and rate-limit tables. The website never runs migrations during requests.
+1. In Google Cloud, use the FERBEX production OAuth web client. Register `https://axrgszkpqhbsqvbqebfi.supabase.co/auth/v1/callback` as its authorized redirect URI. In Supabase, enable Google under Authentication → Providers and save the Google client ID and secret there.
+2. In Supabase [URL Configuration](https://supabase.com/dashboard/project/axrgszkpqhbsqvbqebfi/auth/url-configuration), set the Site URL to `https://bhumisheba.vercel.app`. Allow exactly `https://bhumisheba.vercel.app/auth/callback` and `http://localhost:3000/auth/callback`. Both languages share this route. Preview domains are excluded from sign-in.
+3. Copy the two names in [`.env.example`](.env.example) into the untracked `.env.local`. Use the project's HTTPS URL for `SUPABASE_URL` and its publishable key (`sb_publishable_…`) for `SUPABASE_PUBLISHABLE_KEY`. The app reads both on the server. Never use a secret or service-role key. Set the same two variables for Production in the existing Vercel project and redeploy.
+4. Run `npm.cmd run build` and `npm.cmd run start:auth`. Open [localhost](http://localhost:3000/sign-in) using that exact hostname and port. Choose **Continue with Google**, check that the agent opens, reload, check your homepage profile and sign out. Opening the agent again should return you to sign-in. Repeat on [production](https://bhumisheba.vercel.app/sign-in) after deploying.
 
-With no active session, [get-session](http://localhost:3000/api/auth/get-session) returns `null`. The auth API returns 503 when its settings are missing. Google sign-in uses basic identity scopes. The app keeps the Google account ID and discards the provider tokens. Sign-out revokes the current FERBEX session.
+The app uses a server-side PKCE exchange and HttpOnly cookies. The [session endpoint](http://localhost:3000/api/auth/session) returns a minimal citizen profile or `null` for a guest. Sign-out ends the current Supabase session. A missing configuration returns 503 from the auth endpoints.
 
-For a local Google sign-in test, run `npm.cmd run build` followed by `npm.cmd run start:auth` from a terminal with outbound HTTPS access. The preview checks local PostgreSQL and connectivity to Google's token and public-key endpoints before starting on [localhost:3000](http://localhost:3000). The checks send no Google credentials. They cannot confirm a user's sign-in. If the server logs `fetch failed` with `EACCES`, check that the server process can reach `oauth2.googleapis.com` and `www.googleapis.com`. Restart with network access and choose **Continue with Google** again to begin a fresh sign-in.
-
-For production use a separate database and Google project, fresh secrets and an HTTPS origin without a trailing slash. Register the same callback path on that origin. Keep all five settings server-side.
+Citizens with a Better Auth session must sign in again. The first successful Google login creates their Supabase identity. The switch leaves the previous database untouched and does not import historical records or reuse old account IDs. The app no longer needs local PostgreSQL, database migrations, Better Auth variables or Google secrets.
 
 ### Implementation references
 
-- [Google provider configuration](https://better-auth.com/docs/authentication/google) and [Next.js integration](https://better-auth.com/docs/integrations/next) cover the redirect and request handler used by [the server configuration](lib/auth.mts) and [the auth route](app/api/auth/%5B...all%5D/route.ts).
+- [Supabase Google OAuth](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), [redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) and [server-side Auth](https://supabase.com/docs/guides/auth/server-side/creating-a-client) cover [login](app/api/auth/google/route.ts), the [callback](app/auth/callback/route.ts) and [session refresh](proxy.ts).
 - [SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) describes browser support and audio processing. [Continuous recognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/continuous) lets [the dictation hook](components/use-dictation.ts) collect multiple phrases in a call. Chat dictation uses a single utterance.
 - [The sample player](components/call-sample.tsx) matches the recorded audio to [timed captions](lib/regional-cues.json). [The call preview](components/call-preview.tsx) keeps those captions separate from the citizen's transcript.
-
-### Local Windows PostgreSQL
-
-For a checkout with the portable PostgreSQL tools in `.data/pgsql` and an initialized FERBEX cluster in `.data/ferbex/cluster`, the database listens on `127.0.0.1:55432`. After a restart, run the following from the project root.
-
-```powershell
-.\.data\pgsql\bin\pg_ctl.exe -D .data/ferbex/cluster -l .data/ferbex/postgres.log -w start
-```
-
-To stop this instance, run `.\.data\pgsql\bin\pg_ctl.exe -D .data/ferbex/cluster -m fast -w stop`. The `.data` directory contains private database files and is excluded from Git. Fresh clones can use any dedicated PostgreSQL instance through `DATABASE_URL`.
 
 ## Calling Agent and demo
 

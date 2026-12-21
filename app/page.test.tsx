@@ -13,7 +13,7 @@ const { useSession, signOut } = vi.hoisted(() => ({
   ),
   signOut: vi.fn(),
 }));
-vi.mock("@/lib/auth-client", () => ({ authClient: { useSession, signOut } }));
+vi.mock("@/lib/auth-client", () => ({ useSession, signOut }));
 
 const applicationGuide = "ঘরে বসে প্রস্তুতি নিন, নিজেই আবেদন করুন";
 const samplePreparation = "FERBEX-এর নমুনা কলে দেখুন, কীভাবে বাংলায় প্রশ্ন করবেন এবং দরকার হলে জমির এলাকা বা কাগজের কথা জানাবেন।";
@@ -759,7 +759,7 @@ it("shows the profile only after the session loads and offers a retry after sign
   const profile = within(await screen.findByRole("dialog", { name: "Profile" }));
   expect(profile.getByText(citizen.name)).toBeVisible();
   expect(profile.getByText(citizen.email)).toBeVisible();
-  signOut.mockResolvedValue({ error: { status: 503 } });
+  signOut.mockResolvedValue({ ok: false, status: 503 });
   const button = profile.getByRole("button", { name: "Sign out" });
   fireEvent.click(button);
   expect(await profile.findByRole("alert")).toHaveTextContent("Couldn’t sign out");

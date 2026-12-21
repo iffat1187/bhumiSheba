@@ -6,10 +6,8 @@ import { AudioLines, ChevronDown, UserRound } from "lucide-react";
 import Link from "next/link";
 import { AccessButton } from "@/components/access-controls";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { authClient } from "@/lib/auth-client";
+import { useSession, type Citizen } from "@/lib/auth-client";
 import { copyFor, localizedPath, type Locale } from "@/lib/locale";
-
-type Citizen = Pick<typeof authClient.$Infer.Session.user, "name" | "email" | "image">;
 
 function Portrait({ user }: { user: Citizen }) {
   return (
@@ -34,7 +32,7 @@ export function Profile({ user, locale }: { user: Citizen; locale: Locale }) {
 
 export function CitizenActions({ locale, inSheet = false }: { locale: Locale; inSheet?: boolean }) {
   const t = copyFor(locale);
-  const { data, isPending } = authClient.useSession();
+  const { data, isPending } = useSession();
   const user = data?.user;
   const profile = t("প্রোফাইল", "Profile");
 
