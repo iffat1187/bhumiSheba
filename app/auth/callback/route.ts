@@ -1,14 +1,21 @@
 import { cookies } from "next/headers";
 import { citizenProfile, flowCookie, privateHeaders, routeAuth } from "@/lib/auth";
+import { isVerifierCookie } from "@/lib/supabase";
 
-function redirectTo(path: string) {
+async function redirectTo(path: string) {
+  // This site has one active login flow. Also clear the SDK's verifier slots
+  // when the user cancels and there is no token exchange to clean them up.
+  const jar = await cookies();
+  jar.delete(flowCookie);
+  for (const { name } of jar.getAll()) {
+    if (isVerifierCookie(name)) jar.delete(name);
+  }
   return new Response(null, { status: 303, headers: { ...privateHeaders, Location: path } });
 }
 
 export async function GET(request: Request) {
   const jar = await cookies();
   const entry = jar.get(flowCookie)?.value;
-  jar.delete(flowCookie);
   if (!entry || !/^\/(?:en\/)?sign-(?:in|up)$/.test(entry)) {
     return redirectTo("/sign-in?error=invalid_code");
   }

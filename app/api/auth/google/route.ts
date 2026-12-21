@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { flowCookie, privateHeaders, routeAuth, trustedOrigin } from "@/lib/auth";
-import { cookieOptions } from "@/lib/supabase";
+import { cookieOptions, flowLifetime } from "@/lib/supabase";
 import { localizedPath } from "@/lib/locale";
 
 export async function POST(request: Request) {
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     if (error || !data.url) return new Response(null, { status: error?.status === 429 ? 429 : 502 });
     // Keep both languages and both entry points on a single exact callback.
     (await cookies()).set(flowCookie, localizedPath(body.locale, "/" + body.mode), {
-      ...cookieOptions, maxAge: 600,
+      ...cookieOptions, maxAge: flowLifetime,
     });
     return Response.json({ url: data.url }, { headers: privateHeaders });
   } catch {

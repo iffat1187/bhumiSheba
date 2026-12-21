@@ -2,6 +2,11 @@ import "server-only";
 import { createServerClient, type CookieMethodsServer } from "@supabase/ssr";
 
 const sessionName = "ferbex-sb";
+export const flowLifetime = 600;
+
+export function isVerifierCookie(name: string) {
+  return name.startsWith(sessionName + "-") && name.endsWith("-code-verifier");
+}
 
 // Supabase splits large sessions across numbered cookies. PKCE cookies use
 // a different suffix and must remain available until the callback.

@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import type { User } from "@supabase/supabase-js";
-import { createAuth, isSessionCookie } from "./supabase";
+import { createAuth, flowLifetime, isSessionCookie, isVerifierCookie } from "./supabase";
 
 export const privateHeaders = {
   "Cache-Control": "private, no-store",
@@ -26,7 +26,8 @@ export async function routeAuth({ persistSession = true } = {}) {
     setAll: (changes) => {
       for (const { name, value, options } of changes) {
         if (!persistSession && isSessionCookie(name)) continue;
-        jar.set(name, value, options);
+        const temporary = isVerifierCookie(name) && options.maxAge !== 0;
+        jar.set(name, value, temporary ? { ...options, maxAge: flowLifetime } : options);
       }
     },
   });

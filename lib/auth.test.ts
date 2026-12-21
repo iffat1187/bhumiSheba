@@ -70,9 +70,14 @@ it("fails closed with missing configuration, foreign callers and arbitrary desti
 
 it("preserves the entry screen on cancellation without forwarding provider details", async () => {
   await start(signIn({ locale: "en", mode: "sign-up" }));
+  const pending = jar.set.mock.calls.filter(([name]) => name.endsWith("-code-verifier"));
+  expect(pending.length).toBeGreaterThan(0);
+  expect(pending.every(([, , options]) => options.maxAge === 600)).toBe(true);
+  values.set("other-site-code-verifier", "unrelated");
   const cancelled = await finish("error=access_denied&error_description=private");
   expect(cancelled.headers.get("location")).toBe("/en/sign-up?error=access_denied");
   expect(values.has(flowCookie)).toBe(false);
+  expect(Array.from(values.keys())).toEqual(["other-site-code-verifier"]);
   expect(await currentCitizen()).toBeNull();
   expect(fetch).not.toHaveBeenCalled();
 });
@@ -81,6 +86,7 @@ it("rejects an expired code without exposing the upstream error", async () => {
   await start(signIn());
   vi.mocked(fetch).mockResolvedValueOnce(Response.json({ message: "expired code" }, { status: 400 }));
   expect((await finish("code=expired")).headers.get("location")).toBe("/sign-in?error=invalid_code");
+  expect(values.size).toBe(0);
   expect(await currentCitizen()).toBeNull();
 });
 
@@ -122,6 +128,7 @@ it.each([["bn", "sign-in", "/agent"], ["en", "sign-up", "/en/agent"]])(
     });
     const response = await finish("code=example-code&next=https://untrusted.example");
     expect(response.headers.get("location")).toBe(destination);
+    expect(Array.from(values.keys()).every(isSessionCookie)).toBe(true);
     expect(response.headers.get("cache-control")).toContain("no-store");
     expect(calls).toContain("/auth/v1/token?grant_type=pkce");
     const writes = jar.set.mock.calls.filter(([name]) => isSessionCookie(name));
