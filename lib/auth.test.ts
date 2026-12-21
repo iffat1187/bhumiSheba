@@ -1,117 +1,144 @@
 // @vitest-environment node
-import { randomBytes } from "node:crypto";
-import { betterAuth } from "better-auth";
-import { memoryAdapter } from "better-auth/adapters/memory";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { GET, POST } from "@/app/api/auth/[...all]/route";
-import { authOptions } from "./auth.mts";
+import { POST as start } from "@/app/api/auth/google/route";
+import { GET as callback } from "@/app/auth/callback/route";
+import { GET as session } from "@/app/api/auth/session/route";
+import { POST as logout } from "@/app/api/auth/sign-out/route";
+import { currentCitizen, flowCookie } from "./auth";
+import { isSessionCookie } from "./supabase";
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ cookies: async () => jar }));
 
-const origin = "http://localhost:3000";
-const signIn = (extra = {}) => new Request(origin + "/api/auth/sign-in/social", {
-  method: "POST",
-  headers: { origin, "content-type": "application/json" },
-  body: JSON.stringify({ provider: "google", callbackURL: "/agent", ...extra }),
-});
+const values = new Map<string, string>();
+const jar = {
+  getAll: () => Array.from(values, ([name, value]) => ({ name, value })),
+  get: (name: string) => values.has(name) ? { value: values.get(name) } : undefined,
+  set: vi.fn((name: string, value: string, options: { maxAge?: number }) => {
+    if (options.maxAge === 0) values.delete(name);
+    else values.set(name, value);
+  }),
+  delete: (name: string) => values.delete(name),
+};
+const origin = "https://bhumisheba.vercel.app";
+const project = "https://example.supabase.co";
+const signIn = (body: object = { locale: "bn", mode: "sign-in" }, from = origin) =>
+  new Request(origin + "/api/auth/google", {
+    method: "POST", headers: { origin: from, "content-type": "application/json" }, body: JSON.stringify(body),
+  });
+const finish = (query: string) => callback(new Request(origin + "/auth/callback?" + query));
+const user = {
+  id: "citizen", email: "citizen@example.com", email_confirmed_at: "2026-01-01T00:00:00Z",
+  app_metadata: { provider: "google" },
+  user_metadata: { full_name: "Test Citizen", avatar_url: "https://lh3.googleusercontent.com/photo" },
+};
+
+function tokenResponse() {
+  const payload = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url");
+  return Response.json({
+    access_token: "e30." + payload + ".dGVzdA", refresh_token: "test-refresh", expires_in: 3600,
+    token_type: "bearer", user, provider_token: "unused-google-token",
+  });
+}
 
 beforeEach(() => {
-  vi.stubEnv("BETTER_AUTH_URL", origin);
-  vi.stubEnv("BETTER_AUTH_SECRET", randomBytes(36).toString("base64url"));
-  vi.stubEnv("GOOGLE_CLIENT_ID", "example.apps.googleusercontent.com");
-  vi.stubEnv("GOOGLE_CLIENT_SECRET", "test-only");
-  vi.stubEnv("DATABASE_URL", "postgresql://localhost/test");
+  values.clear();
+  vi.stubEnv("VERCEL", "1");
+  vi.stubEnv("SUPABASE_URL", project);
+  vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Unexpected external request")));
 });
 
 afterEach(() => {
+  vi.clearAllMocks();
   vi.unstubAllEnvs();
-  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
-it("keeps the auth API closed when the server is unconfigured", async () => {
-  vi.stubEnv("BETTER_AUTH_SECRET", "");
-  expect((await POST(signIn())).status).toBe(503);
-  vi.stubEnv("BETTER_AUTH_SECRET", "too-short");
-  expect(() => authOptions()).toThrow(/BETTER_AUTH_SECRET/);
+it("fails closed with missing configuration, foreign callers and arbitrary destinations", async () => {
+  expect((await start(signIn({}, "https://untrusted.example"))).status).toBe(403);
+  expect((await logout(signIn({}, "https://untrusted.example"))).status).toBe(403);
+  expect((await start(signIn({ locale: "en", mode: "sign-in", next: "//untrusted.example" }))).status).toBe(400);
+  expect((await start(signIn({ locale: "bn", mode: "sign-up", scopes: ["drive"] }))).status).toBe(400);
+  vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "");
+  expect((await start(signIn())).status).toBe(503);
+  expect(await currentCitizen()).toBeNull();
+  values.set(flowCookie, "//untrusted.example");
+  expect((await finish("code=bad")).headers.get("location")).toBe("/sign-in?error=invalid_code");
+  expect(fetch).not.toHaveBeenCalled();
 });
 
-it("does not expose password sign-up or Google token endpoints", async () => {
-  for (const path of ["sign-up/email", "get-access-token", "link-social"]) {
-    expect((await POST(new Request(origin + "/api/auth/" + path, { method: "POST" }))).status).toBe(404);
-  }
-  expect((await GET(new Request(origin + "/api/auth/list-accounts"))).status).toBe(404);
+it("preserves the entry screen on cancellation without forwarding provider details", async () => {
+  await start(signIn({ locale: "en", mode: "sign-up" }));
+  const pending = jar.set.mock.calls.filter(([name]) => name.endsWith("-code-verifier"));
+  expect(pending.length).toBeGreaterThan(0);
+  expect(pending.every(([, , options]) => options.maxAge === 600)).toBe(true);
+  values.set("other-site-code-verifier", "unrelated");
+  const cancelled = await finish("error=access_denied&error_description=private");
+  expect(cancelled.headers.get("location")).toBe("/en/sign-up?error=access_denied");
+  expect(values.has(flowCookie)).toBe(false);
+  expect(Array.from(values.keys())).toEqual(["other-site-code-verifier"]);
+  expect(await currentCitizen()).toBeNull();
+  expect(fetch).not.toHaveBeenCalled();
 });
 
-async function setup() {
-  const options = authOptions();
-  await options.database.end();
-  const records = { user: [], session: [], account: [], verification: [], rateLimit: [] };
-  const auth = betterAuth({ ...options, database: memoryAdapter(records), logger: { disabled: true } });
-  return { auth, records };
-}
-
-it("rejects cross-site redirects and extra Google permissions", async () => {
-  const { auth } = await setup();
-  const external = await auth.handler(signIn({ callbackURL: "https://other.example/" }));
-  expect(external.status).toBe(403);
-  const extra = await auth.handler(signIn({ scopes: ["https://www.googleapis.com/auth/drive"] }));
-  expect(extra.status).toBe(400);
+it("rejects an expired code without exposing the upstream error", async () => {
+  await start(signIn());
+  vi.mocked(fetch).mockResolvedValueOnce(Response.json({ message: "expired code" }, { status: 400 }));
+  expect((await finish("code=expired")).headers.get("location")).toBe("/sign-in?error=invalid_code");
+  expect(values.size).toBe(0);
+  expect(await currentCitizen()).toBeNull();
 });
 
-it("returns to sign-up without a session when the server cannot reach Google", async () => {
-  const { auth, records } = await setup();
-  const [google] = (await auth.$context).socialProviders;
-  vi.spyOn(google, "validateAuthorizationCode").mockRejectedValue(
-    new TypeError("fetch failed", { cause: { code: "EACCES" } }),
-  );
-  const start = await auth.handler(signIn({ errorCallbackURL: "/sign-up" }));
-  const state = new URL((await start.json()).url).searchParams.get("state");
-  const callback = new URL("/api/auth/callback/google", origin);
-  callback.search = new URLSearchParams({ state: state!, code: "test-code" }).toString();
-  const result = await auth.handler(new Request(callback, {
-    headers: { cookie: start.headers.get("set-cookie")!.split(";")[0] },
-  }));
-  expect(result.headers.get("location")).toBe("/sign-up?error=invalid_code");
-  expect(records.user).toHaveLength(0);
-  expect(records.session).toHaveLength(0);
+it("never writes the Google token or an unverified session when the user check fails", async () => {
+  await start(signIn());
+  vi.mocked(fetch).mockResolvedValueOnce(tokenResponse())
+    .mockResolvedValueOnce(Response.json({ message: "invalid user" }, { status: 401 }));
+  expect((await finish("code=example-code")).headers.get("location")).toBe("/sign-in?error=invalid_code");
+  expect(jar.set.mock.calls.some(([name]) => isSessionCookie(name))).toBe(false);
+  expect(await currentCitizen()).toBeNull();
 });
 
-it("creates one citizen for repeat Google sign-ins and revokes each session on sign-out", async () => {
-  const { auth, records } = await setup();
-  const [google] = (await auth.$context).socialProviders;
-  vi.spyOn(google, "validateAuthorizationCode").mockResolvedValue({
-    accessToken: "test-access", refreshToken: "test-refresh", idToken: "test-id",
-  });
-  vi.spyOn(google, "getUserInfo").mockResolvedValue({
-    user: { name: "Test Citizen", email: "citizen@example.com", emailVerified: true },
-    data: { sub: "test-google-account" },
-  });
-
-  for (let visit = 0; visit < 2; visit++) {
-    const start = await auth.handler(signIn());
-    const url = new URL((await start.json()).url);
-    expect(url.origin).toBe("https://accounts.google.com");
-    expect(url.searchParams.get("redirect_uri")).toBe(origin + "/api/auth/callback/google");
-    expect(url.searchParams.get("scope")?.split(" ").sort()).toEqual(["email", "openid", "profile"]);
-    expect(url.searchParams.get("code_challenge_method")).toBe("S256");
-    const callback = new URL("/api/auth/callback/google", origin);
-    callback.searchParams.set("state", url.searchParams.get("state")!);
-    callback.searchParams.set("code", "test-code");
-    const result = await auth.handler(new Request(callback, {
-      headers: { cookie: start.headers.get("set-cookie")!.split(";")[0] },
-    }));
-    expect(result.headers.get("location")).toBe("/agent");
-    const cookie = result.headers.getSetCookie().find(value => value.startsWith("ferbex.session_token="))!;
-    expect(cookie).toContain("HttpOnly");
-    const headers = { origin, cookie: cookie.split(";")[0] };
-    const session = () => auth.api.getSession({ headers });
-    expect((await session())?.user.role).toBe("citizen");
-    expect(records.user).toHaveLength(1);
-    expect(records.account).toMatchObject([{
-      accountId: "test-google-account", accessToken: null, refreshToken: null, idToken: null,
-    }]);
-    const logout = await auth.handler(new Request(origin + "/api/auth/sign-out", { method: "POST", headers }));
-    expect(logout.ok).toBe(true);
-    expect(await session()).toBeNull();
-  }
-});
+it.each([["bn", "sign-in", "/agent"], ["en", "sign-up", "/en/agent"]])(
+  "exchanges a PKCE code for a private %s session via %s, then signs out",
+  async (locale, mode, destination) => {
+    const result = await start(signIn({ locale, mode }));
+    expect(result.status).toBe(200);
+    const url = new URL((await result.json()).url);
+    expect(url.origin + url.pathname).toBe(project + "/auth/v1/authorize");
+    expect(url.searchParams.get("provider")).toBe("google");
+    expect(url.searchParams.get("redirect_to")).toBe(origin + "/auth/callback");
+    expect(url.searchParams.get("code_challenge_method")?.toLowerCase()).toBe("s256");
+    expect(url.searchParams.has("code_challenge")).toBe(true);
+    expect(jar.set).toHaveBeenCalledWith(expect.stringContaining("code-verifier"), expect.any(String),
+      expect.objectContaining({ httpOnly: true, sameSite: "lax" }));
+    const calls: string[] = [];
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const target = new URL(String(input));
+      calls.push(target.pathname + target.search);
+      if (target.pathname === "/auth/v1/token") {
+        const body = JSON.parse(String(init?.body));
+        expect(body.auth_code).toBe("example-code");
+        expect(body.code_verifier).toBeTruthy();
+        return tokenResponse();
+      }
+      if (target.pathname === "/auth/v1/user") return Response.json(user);
+      if (target.pathname === "/auth/v1/logout") return new Response(null, { status: 204 });
+      throw new Error("Unexpected endpoint");
+    });
+    const response = await finish("code=example-code&next=https://untrusted.example");
+    expect(response.headers.get("location")).toBe(destination);
+    expect(Array.from(values.keys()).every(isSessionCookie)).toBe(true);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(calls).toContain("/auth/v1/token?grant_type=pkce");
+    const writes = jar.set.mock.calls.filter(([name]) => isSessionCookie(name));
+    expect(writes).toHaveLength(1);
+    expect(Buffer.from(writes[0][1].replace(/^base64-/, ""), "base64url").toString()).not.toContain("unused-google-token");
+    const profile = { email: user.email, name: "Test Citizen", image: user.user_metadata.avatar_url };
+    expect(await currentCitizen()).toEqual(profile);
+    expect(await (await session()).json()).toEqual({ user: profile });
+    expect((await logout(signIn())).status).toBe(204);
+    expect(calls).toContain("/auth/v1/logout?scope=local");
+    expect(await currentCitizen()).toBeNull();
+  },
+);

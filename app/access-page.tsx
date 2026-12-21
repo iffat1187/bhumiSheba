@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AccessButton, AccessInfo } from "@/components/access-controls";
@@ -6,24 +5,13 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { Brand } from "@/components/site-header";
 import { ThemeControl } from "@/components/theme-control";
 import { VoiceAgent } from "@/components/voice-agent";
-import { getAuth } from "@/lib/auth.mts";
+import { currentCitizen } from "@/lib/auth";
 import { copyFor, localizedPath, type Locale } from "@/lib/locale";
 import "./access.css";
 
 export type AccessPageProps = {
   searchParams: Promise<{ error?: string | string[] }>;
 };
-
-async function currentCitizen() {
-  const requestHeaders = await headers();
-  try {
-    const session = await getAuth().api.getSession({ headers: requestHeaders });
-    return session?.user ?? null;
-  } catch {
-    // Public previews can run without credentials. Never render private data on failure.
-    return null;
-  }
-}
 
 function VoiceMark() {
   return (

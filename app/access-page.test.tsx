@@ -7,11 +7,8 @@ const { getSession, social, signOut } = vi.hoisted(() => ({
   getSession: vi.fn(), social: vi.fn(), signOut: vi.fn(),
 }));
 
-vi.mock("@/lib/auth.mts", () => ({ getAuth: () => ({ api: { getSession } }) }));
-vi.mock("@/lib/auth-client", () => ({
-  authClient: { signIn: { social }, signOut },
-}));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/auth", () => ({ currentCitizen: getSession }));
+vi.mock("@/lib/auth-client", () => ({ startGoogle: social, signOut }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(path); } }));
 
 afterEach(() => {
@@ -27,7 +24,7 @@ it.each([
   ["en", "sign-in", "Welcome back", "/en/sign-up"],
   ["en", "sign-up", "Create your account", "/en/sign-in"],
 ] as const)("starts Google auth and keeps the language for %s %s", async (locale, mode, heading, other) => {
-  social.mockResolvedValue({ data: { redirect: true, url: "https://accounts.google.com/" } });
+  social.mockResolvedValue({ ok: true });
   render(await AccessPage({ locale, mode }));
   expect(screen.getByRole("heading", { level: 1, name: heading })).toBeVisible();
   expect(screen.getByRole("link", { name: /^(Sign in|Sign up|সাইন ইন করুন|সাইন আপ করুন)$/ })).toHaveAttribute("href", other);
@@ -35,24 +32,21 @@ it.each([
   fireEvent.click(button);
   expect(button).toBeDisabled();
   fireEvent.click(button);
-  const prefix = locale === "en" ? "/en" : "";
-  expect(social).toHaveBeenCalledExactlyOnceWith({
-    provider: "google", callbackURL: prefix + "/agent", errorCallbackURL: prefix + "/" + mode,
-  });
+  expect(social).toHaveBeenCalledExactlyOnceWith(locale, mode);
 });
 
 it("allows retries after cancellation, network errors and provider errors", async () => {
   const params = Promise.resolve({ error: "access_denied" });
   render(await AccessPage({ locale: "en", mode: "sign-up", searchParams: params }));
   expect(screen.getByRole("alert")).toHaveTextContent("cancelled");
-  social.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ error: { status: 503 } });
+  social.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ ok: false, status: 503 });
   const button = screen.getByRole("button", { name: "Continue with Google" });
   for (let n = 0; n < 2; n++) {
     fireEvent.click(button);
     await waitFor(() => expect(button).toBeEnabled());
     expect(screen.getByRole("alert")).toHaveTextContent("try again");
   }
-  social.mockResolvedValueOnce({ error: { status: 429 } });
+  social.mockResolvedValueOnce({ ok: false, status: 429 });
   fireEvent.click(button);
   expect(await screen.findByRole("alert")).toHaveTextContent("Wait a moment");
 });
@@ -63,30 +57,28 @@ it.each([
 ] as const)("offers a fresh Google redirect after a %s verification failure", async (mode, error) => {
   render(await AccessPage({ locale: "en", mode, searchParams: Promise.resolve({ error }) }));
   expect(screen.getByRole("alert")).toHaveTextContent("couldn’t verify your Google account");
-  social.mockResolvedValue({ data: { redirect: true, url: "https://accounts.google.com/" } });
+  social.mockResolvedValue({ ok: true });
   fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
   expect(screen.queryByRole("alert")).toBeNull();
-  expect(social).toHaveBeenCalledWith({
-    provider: "google", callbackURL: "/en/agent", errorCallbackURL: "/en/" + mode,
-  });
+  expect(social).toHaveBeenCalledWith("en", mode);
 });
 
 it("protects the destination and skips both access screens for a signed-in citizen", async () => {
   await expect(AccessPage({ locale: "bn", mode: "agent" })).rejects.toThrow("/sign-in");
-  getSession.mockResolvedValue({ user: { email: "citizen@example.com" } });
+  getSession.mockResolvedValue({ name: "Citizen", email: "citizen@example.com" });
   for (const mode of ["sign-in", "sign-up"] as const) {
     await expect(AccessPage({ locale: "en", mode })).rejects.toThrow("/en/agent");
   }
   render(await AccessPage({ locale: "en", mode: "agent" }));
   expect(screen.getByText("citizen@example.com")).toBeVisible();
   expect(screen.getByRole("link", { name: "Try the sample call" })).toHaveAttribute("href", "/en#demo");
-  signOut.mockResolvedValue({ error: { status: 500 } });
+  signOut.mockResolvedValue({ ok: false, status: 500 });
   fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t sign out");
 });
 
 async function renderAgent(locale: "bn" | "en") {
-  getSession.mockResolvedValue({ user: { name: "Test Citizen", email: "citizen@example.com" } });
+  getSession.mockResolvedValue({ name: "Test Citizen", email: "citizen@example.com" });
   render(await AccessPage({ locale, mode: "agent" }));
 }
 
