@@ -8,6 +8,7 @@ const { getSession, social, signOut } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth", () => ({ currentCitizen: getSession }));
+vi.mock("@/lib/agent-session", () => ({ agentSessionConfig: () => null }));
 vi.mock("@/lib/auth-client", () => ({ startGoogle: social, signOut }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(path); } }));
 

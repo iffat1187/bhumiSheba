@@ -20,9 +20,10 @@ type VoiceAgentProps = {
   locale: Locale;
   citizen: { name: string; email: string; image?: string | null };
   children: ReactNode;
+  liveEnabled?: boolean;
 };
 
-export function VoiceAgent({ locale, citizen, children }: VoiceAgentProps) {
+export function VoiceAgent({ locale, citizen, children, liveEnabled }: VoiceAgentProps) {
   const t = copyFor(locale);
   const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -98,13 +99,13 @@ export function VoiceAgent({ locale, citizen, children }: VoiceAgentProps) {
             </Button>
           )}
           <h1><AudioLines aria-hidden="true" />{t("ভয়েস এজেন্ট", "Voice Agent")}</h1>
-          <span className="agent-badge">{t("প্রিভিউ", "Preview")}</span>
+          {!liveEnabled && <span className="agent-badge">{t("প্রিভিউ", "Preview")}</span>}
           <div className="access-tools">
             <ThemeControl locale={locale} />
             <LanguageSwitch locale={locale} path="/agent" />
           </div>
         </header>
-        <VoicePreview key={chat.id} locale={locale} sample={chat.sample} onSample={openChat} />
+        <VoicePreview key={chat.id} locale={locale} sample={chat.sample} onSample={openChat} liveEnabled={liveEnabled} />
       </main>
     </div>
   );

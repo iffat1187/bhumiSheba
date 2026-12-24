@@ -10,6 +10,7 @@ import { getJourneyExamples, type JourneySlug } from "@/app/journey-examples";
 import { Button } from "@/components/ui/button";
 import { CallPreview } from "@/components/call-preview";
 import { ChatComposer } from "@/components/chat-composer";
+import { useLiveAgent } from "@/components/use-live-agent";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { copyFor, localizedPath, type Locale } from "@/lib/locale";
 
@@ -17,6 +18,7 @@ type VoicePreviewProps = {
   locale: Locale;
   sample?: JourneySlug;
   onSample: (sample: JourneySlug) => void;
+  liveEnabled?: boolean;
 };
 
 type Mode = "idle" | "call" | "text";
@@ -25,21 +27,35 @@ function showLatest(node: HTMLParagraphElement | null) {
   node?.scrollIntoView?.({ block: "nearest" });
 }
 
-export function VoicePreview({ locale, sample, onSample }: VoicePreviewProps) {
+export function VoicePreview({ locale, sample, onSample, liveEnabled }: VoicePreviewProps) {
   const t = copyFor(locale);
   const examples = getJourneyExamples(locale);
   const selected = examples.find(({ slug }) => slug === sample);
   const [mode, setMode] = useState<Mode>(sample ? "text" : "idle");
   const [messages, setMessages] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
+  const agent = useLiveAgent(locale);
+  const live = liveEnabled && !sample;
+  const status = agent.error === "busy" ? t("আবার চেষ্টা করার আগে একটু অপেক্ষা করুন।", "Wait a moment and try again.")
+    : agent.error === "mic" ? t("মাইক্রোফোন চালু করা যায়নি।", "Couldn’t start the microphone.")
+    : agent.error ? t("লাইভ এজেন্ট এখন পাওয়া যাচ্ছে না। আবার চেষ্টা করুন।", "The live agent is unavailable. Try again.")
+    : agent.state === "connecting" ? t("সংযোগ হচ্ছে…", "Connecting…")
+    : agent.state === "speaking" ? t("এজেন্ট কথা বলছেন", "Agent speaking")
+    : agent.state === "ready" ? t("সংযোগ হয়েছে", "Connected") : "";
   const text = mode === "text";
-  const hasHistory = Boolean(selected || messages.length);
+  const hasHistory = Boolean(selected || messages.length || agent.turns.length);
 
   function appendMessage(message: string) {
     setMessages((previous) => [...previous, message]);
   }
 
   function previewMessage(message: string) {
+    if (live) {
+      void agent.send(message).then((sent) => {
+        if (sent) setDraft((current) => current.trim() === message ? "" : current);
+      });
+      return;
+    }
     appendMessage(message);
     setDraft("");
   }
@@ -59,13 +75,26 @@ export function VoicePreview({ locale, sample, onSample }: VoicePreviewProps) {
         </>
       )}
       {messages.map((message, index) => <p className="voice-bubble" dir="auto" key={index}>{message}</p>)}
+      {agent.turns.map((turn) => (
+        <div key={turn.id}>
+          <small>{turn.role === "agent" ? t("এজেন্ট", "Agent") : t("আপনি", "You")}</small>
+          <p className={turn.role === "citizen" ? "voice-bubble" : undefined} dir="auto">{turn.text}</p>
+        </div>
+      ))}
     </>
   );
 
   if (mode === "call") {
     return (
       <CallPreview locale={locale} draft={draft} onDraft={setDraft} onPreview={previewMessage}
-        onSpeech={appendMessage} onEnd={() => setMode(hasHistory || draft ? "text" : "idle")}>
+        live={live ? {
+          muted: agent.muted, status, toggleMic: agent.toggleMic,
+          enableAudio: agent.audioBlocked ? agent.enableAudio : undefined,
+        } : undefined}
+        onSpeech={appendMessage} onEnd={() => {
+          agent.end();
+          setMode(hasHistory || draft ? "text" : "idle");
+        }}>
         {hasHistory && conversation}
       </CallPreview>
     );
@@ -93,9 +122,10 @@ export function VoicePreview({ locale, sample, onSample }: VoicePreviewProps) {
       )}
 
       <div className="agent-dock">
+        {live && status && <p className="voice-local" role="status">{status}</p>}
         {text ? (
           <ChatComposer locale={locale} autoFocus={!sample} draft={draft} onDraft={setDraft}
-            onPreview={previewMessage} onVoice={() => setMode("call")} />
+            onPreview={previewMessage} onVoice={() => setMode("call")} live={live} />
         ) : (
           <div className="voice-controls">
             <Button variant="ghost" onClick={() => setMode("text")}>
