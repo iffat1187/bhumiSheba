@@ -5,6 +5,7 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { Brand } from "@/components/site-header";
 import { ThemeControl } from "@/components/theme-control";
 import { VoiceAgent } from "@/components/voice-agent";
+import { agentSessionConfig } from "@/lib/agent-session";
 import { currentCitizen } from "@/lib/auth";
 import { copyFor, localizedPath, type Locale } from "@/lib/locale";
 import "./access.css";
@@ -47,7 +48,7 @@ export async function AccessPage({ locale, mode, searchParams }: AccessProps) {
     if (!citizen) redirect(localizedPath(locale, "/sign-in"));
     const { name, email, image } = citizen;
     return (
-      <VoiceAgent locale={locale} citizen={{ name, email, image }}>
+      <VoiceAgent locale={locale} citizen={{ name, email, image }} liveEnabled={Boolean(agentSessionConfig())}>
         <Brand locale={locale} home={false} />
       </VoiceAgent>
     );

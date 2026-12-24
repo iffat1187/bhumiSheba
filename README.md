@@ -27,6 +27,15 @@ Signed-in citizens go straight to the protected [বাংলা](http://localho
 
 ### Voice Agent preview
 
+To enable live guidance on `/agent` and `/en/agent`, set the three server variables
+from [`.env.example`](.env.example). Set `AGENT_SESSION_API_URL` to the
+`vumiShebaAgent` HTTPS base URL, or its local HTTP loopback URL for development.
+Set the key ID and signing secret to the same values configured on the agent API.
+After signing in, use **Type** for a live text turn or **Start voice → Unmute**
+for a microphone turn. The two modes use the same room until you end the call
+or start a new chat. The following preview behavior applies when live guidance
+is unconfigured and when opening scripted samples.
+
 - **Start voice** or the waveform button in chat opens the call preview with the microphone off. The transcript scrolls above a small animated orb and the call controls. A live calling agent has not been connected.
 - In a new call, **নমুনা কল শুনুন / Play Bangla sample call** plays a recorded conversation. The captions and orb follow the speakers. Starting the microphone or submitting a message closes the example. Sample captions stay separate from your messages.
 - **Unmute** starts browser transcription. As you speak, interim words update in place and finished phrases join the transcript. **Mute** finishes transcription. Tap the mic again if the browser stops or the one-minute limit is reached. You can also type and press Enter. **End** (×) stops audio and returns to chat with your completed turns and unsent draft, or to the welcome screen if both are empty.

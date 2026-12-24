@@ -13,20 +13,21 @@ type ComposerProps = {
   onDraft: (value: string) => void;
   onPreview: (value: string) => void;
   onVoice: () => void;
+  live?: boolean;
 };
 
-export function ChatComposer({ locale, autoFocus, draft, onDraft, onPreview, onVoice }: ComposerProps) {
+export function ChatComposer({ locale, autoFocus, draft, onDraft, onPreview, onVoice, live }: ComposerProps) {
   const t = copyFor(locale);
   const input = useRef<HTMLTextAreaElement>(null);
   const append = (text: string) => draft + (draft && !/\s$/.test(draft) ? " " : "") + text;
-  const mic = useDictation(locale, (text) => onDraft(append(text)));
+  const mic = useDictation(locale, (text) => onDraft(live ? append(text).slice(0, 1000) : append(text)));
   const busy = mic.phase !== "idle";
   const listening = mic.phase === "listening";
   const dictate = t("মাইকে বলে লিখুন", "Dictate message");
   const cancel = t("বাতিল করুন", "Cancel dictation");
   const finish = t("থামিয়ে লেখা রাখুন", "Stop dictation and keep text");
-  const voice = t("ভয়েস প্রিভিউ খুলুন", "Open voice preview");
-  const preview = t("মেসেজের প্রিভিউ দেখুন", "Preview message");
+  const voice = live ? t("ভয়েস শুরু করুন", "Start voice") : t("ভয়েস প্রিভিউ খুলুন", "Open voice preview");
+  const preview = live ? t("পাঠান", "Send") : t("মেসেজের প্রিভিউ দেখুন", "Preview message");
 
   return (
     <form data-dictation={mic.phase} onSubmit={(event) => {
@@ -42,7 +43,7 @@ export function ChatComposer({ locale, autoFocus, draft, onDraft, onPreview, onV
             {listening ? <><i /><i /><i /><i /><i /></> : <LoaderCircle className="motion-safe:animate-spin" />}
           </span>
         )}
-        <InputGroupTextarea autoFocus={autoFocus} ref={input} rows={1} readOnly={busy}
+        <InputGroupTextarea autoFocus={autoFocus} ref={input} rows={1} readOnly={busy} maxLength={live ? 1000 : undefined}
           value={mic.transcript ? append(mic.transcript) : draft}
           aria-label={t("প্রশ্ন লিখুন", "Type a question")}
           placeholder={busy ? t("কথা বলুন…", "Speak now…") : t("জমি নিয়ে প্রশ্ন লিখুন", "Ask about land services")}
